@@ -2,1536 +2,582 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>圓寶｜貓咪熱量、飲水與排泄紀錄</title>
-  <!-- 載入 Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 載入 Google Fonts (Noto Sans TC / Inter) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            sage: {
-              bg: '#F3F6EC',
-              card: '#FFFFFF',
-              header: '#3A5452',
-              accent: '#5F7A61',
-              soft: '#EAF0E2',
-              bar: '#E6EDE0',
-              sub: '#F8F9F4',
-              warm: '#F2F0EA',
-              edit: '#C27D38',
-              text: '#2C3E35',
-              water: '#2B5B84',
-              select: '#D8E4D0',
-            }
-          },
-          fontFamily: {
-            sans: ['"Noto Sans TC"', '"Inter"', 'sans-serif'],
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    /* 自訂捲軸與觸控體驗優化 */
-    body {
-      background-color: #F3F6EC;
-      color: #2C3E35;
-      -webkit-tap-highlight-color: transparent;
+    :root {
+      --bg: #F3F6EC;
+      --card: #FFFFFF;
+      --header: #3A5452;
+      --accent: #5F7A61;
+      --edit: #C27D38;
+      --sync: #3B6E8C;
+      --text: #2C3E35;
+      --soft: #EAF0E2;
+      --border: #D8E2D0;
     }
-    .table-container::-webkit-scrollbar {
-      height: 8px;
-      width: 8px;
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--header); color: #fff; padding: 12px 16px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
     }
-    .table-container::-webkit-scrollbar-track {
-      background: #EAF0E2;
-      border-radius: 4px;
+    header h1 { margin: 0; font-size: 18px; }
+    .sync-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn {
+      border: none; border-radius: 6px; padding: 6px 10px; font-size: 13px;
+      cursor: pointer; font-weight: 600;
     }
-    .table-container::-webkit-scrollbar-thumb {
-      background: #9DB2A0;
-      border-radius: 4px;
+    .btn-sync-cfg { background: #E8F1F5; color: #1E4258; }
+    .btn-sync-pull { background: #fff; color: #1E4258; }
+    .btn-sync-push { background: #5B9BD5; color: #fff; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-header { background: var(--header); color: #fff; }
+    .btn-edit { background: var(--edit); color: #fff; }
+    .btn-soft { background: #E0E8D5; color: var(--text); }
+    .btn-danger { background: #F7E3E3; color: #8B2626; }
+    .btn-ghost { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .container { max-width: 1240px; margin: 0 auto; padding: 12px; }
+    .grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-    tr.selected-row {
-      background-color: #D8E4D0 !important;
-      color: #1A2921 !important;
+    .card h2 { margin: 0 0 10px; font-size: 15px; color: var(--header); }
+    .avatar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .avatar-box {
+      width: 78px; height: 78px; border-radius: 50%; background: var(--soft);
+      border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
+      overflow: hidden; cursor: pointer; font-size: 12px; color: var(--accent); text-align: center;
     }
-    tr.selected-row td {
-      font-weight: 600;
+    .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+    .field { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 8px; }
+    .field label { font-size: 13px; white-space: nowrap; }
+    .field input, .field select {
+      width: 60%; padding: 6px 8px; border: 1px solid #CBD5C0; border-radius: 6px; font-size: 13px;
     }
+    .info-box {
+      background: var(--soft); padding: 9px 10px; border-radius: 8px; font-size: 13px;
+      line-height: 1.55; margin-top: 8px;
+    }
+    .summary-box {
+      background: #F4F6EF; border: 1px solid var(--border); padding: 9px 10px;
+      border-radius: 8px; font-size: 13px; font-weight: 700; line-height: 1.6; margin-top: 8px;
+    }
+    .time-bar {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      background: #F2F0EA; padding: 8px; border-radius: 8px; margin-bottom: 10px; font-size: 13px;
+    }
+    .time-bar input { padding: 5px 7px; border: 1px solid #CBD5C0; border-radius: 6px; font-size: 13px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tab {
+      flex: 1; text-align: center; padding: 7px; border-radius: 6px; cursor: pointer;
+      background: #EDF1E6; font-size: 13px; font-weight: 600;
+    }
+    .tab.active { background: var(--header); color: #fff; }
+    .spec-box { background: #F8F9F4; border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      background: #E6EDE0; padding: 8px 12px; border-radius: 8px 8px 0 0; border: 1px solid var(--border);
+    }
+    .table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; }
+    table { width: 100%; border-collapse: collapse; min-width: 820px; font-size: 13px; }
+    th { background: var(--header); color: #fff; padding: 8px 6px; text-align: center; white-space: nowrap; }
+    td { padding: 7px 6px; border-bottom: 1px solid #ECEFE8; text-align: center; }
+    tr:hover { background: #F7FAF2; cursor: pointer; }
+    tr.selected { background: #D8E4D0 !important; }
+    .hidden { display: none; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans">
-
-  <!-- 頂部標頭 -->
-  <header class="bg-sage-header text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <span class="text-xl sm:text-2xl">🐾</span>
-        <h1 class="text-base sm:text-xl font-bold tracking-wide">
-          圓寶｜貓咪熱量計算與每日飲食／排泄紀錄
-        </h1>
-      </div>
-      <span class="hidden sm:inline-block text-xs bg-white/15 px-2.5 py-1 rounded-full">
-        自動儲存於本機
-      </span>
+<body>
+  <header>
+    <h1>🐾 圓寶｜貓咪熱量計算與每日飲食／排泄紀錄</h1>
+    <div class="sync-bar">
+      <button class="btn btn-sync-cfg" onclick="setSyncUrl()">⚙️ 設定同步網址</button>
+      <button class="btn btn-sync-pull" onclick="pullFromCloud()">⬇️ 從雲端下載</button>
+      <button class="btn btn-sync-push" onclick="pushToCloud()">⬆️ 上傳至雲端</button>
     </div>
   </header>
 
-  <!-- 主內容區 -->
-  <main class="max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 flex-1 flex flex-col gap-4">
-
-    <!-- 上半部：左右兩欄（手機直排、電腦雙欄） -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-
-      <!-- 左欄：1. 基本資料與即時計算 -->
-      <div class="lg:col-span-5 bg-sage-card rounded-2xl shadow-sm border border-[#DDE5D5] p-4 flex flex-col">
-        <h2 class="text-sm sm:text-base font-bold text-sage-text border-b border-sage-soft pb-2 mb-3 flex items-center gap-1.5">
-          <span>📋</span> 1. 基本資料
-        </h2>
-
-        <!-- 貓咪照片區塊 -->
-        <div class="flex items-center gap-3.5 mb-3.5 pb-3.5 border-b border-sage-soft">
-          <input id="inp-cat-photo" type="file" accept="image/*" class="hidden" />
-          <div id="cat-photo-wrapper" title="點擊更換圓寶照片"
-               class="relative w-20 h-20 rounded-2xl overflow-hidden border-2 border-[#D4E0C8] bg-sage-soft flex-shrink-0 cursor-pointer group shadow-sm flex items-center justify-center">
-            <img id="cat-photo-img" src="" alt="圓寶照片" class="hidden w-full h-full object-cover" />
-            <div id="cat-photo-placeholder" class="flex flex-col items-center justify-center text-sage-header">
-              <span class="text-3xl leading-none">🐱</span>
-            </div>
-            <div class="absolute inset-0 bg-black/35 text-white text-[11px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              更換照片
-            </div>
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="text-base font-bold text-sage-header">圓寶</span>
-              <span class="text-xs px-2 py-0.5 rounded-full bg-sage-soft text-sage-accent font-medium">專屬檔案</span>
-            </div>
-            <p class="text-xs text-[#4F6358] mt-0.5 mb-2">點擊頭像可更換照片（自動壓縮儲存）</p>
-            <div class="flex items-center gap-2">
-              <button id="btn-upload-cat-photo" type="button"
-                      class="px-2.5 py-1 bg-sage-soft hover:bg-[#DDE7D2] border border-[#C3D2B6] text-sage-header rounded-lg text-xs font-semibold active:scale-95 transition">
-                📷 上傳照片
-              </button>
-              <button id="btn-remove-cat-photo" type="button"
-                      class="hidden px-2.5 py-1 bg-[#F7E3E3] hover:bg-[#F0D1D1] border border-[#E6BEBE] text-[#8B2626] rounded-lg text-xs font-semibold active:scale-95 transition">
-                移除
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-3 text-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-            <label for="inp-weight" class="sm:w-28 font-medium text-sage-text">體重 (公斤):</label>
-            <input id="inp-weight" type="number" step="0.1" min="0.1" value="4.0"
-                   class="w-full sm:w-36 rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sage-accent bg-white" />
-          </div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-            <label for="sel-type" class="sm:w-28 font-medium text-sage-text">貓咪類型:</label>
-            <select id="sel-type"
-                    class="w-full sm:flex-1 rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sage-accent bg-white">
-              <option value="成貓(室內/低活動量)">成貓(室內/低活動量)</option>
-              <option value="成貓(一般活動量)">成貓(一般活動量)</option>
-              <option value="減重中成貓">減重中成貓</option>
-              <option value="幼貓/成長期">幼貓/成長期</option>
-            </select>
-          </div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-            <label for="sel-neutered" class="sm:w-28 font-medium text-sage-text">有無結紮:</label>
-            <select id="sel-neutered"
-                    class="w-full sm:w-36 rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sage-accent bg-white">
-              <option value="已結紮">已結紮</option>
-              <option value="未結紮">未結紮</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- 即時計算結果卡片 -->
-        <div id="calc-result-box" class="mt-4 bg-sage-soft border border-[#D4E0C8] rounded-xl p-3.5 text-sm leading-relaxed text-sage-text flex-1 flex flex-col justify-center">
-          <div class="grid grid-cols-2 gap-2 mb-2 pb-2 border-b border-[#D4E0C8]">
-            <div>
-              <div class="text-xs text-[#4F6358]">每日所需代謝能 (DER)</div>
-              <div class="text-lg font-bold text-sage-header"><span id="res-der">198</span> <span class="text-xs font-normal">kcal</span></div>
-            </div>
-            <div>
-              <div class="text-xs text-[#4F6358]">建議總攝水量 (×50)</div>
-              <div class="text-lg font-bold text-sage-water"><span id="res-water-goal">200</span> <span class="text-xs font-normal">ml</span></div>
-            </div>
-          </div>
-          <div class="space-y-1 text-xs sm:text-sm">
-            <div>若全吃此主食需：<strong id="res-food-g">192</strong> g（約 <strong id="res-cans">4.8</strong> 罐/包）</div>
-            <div>主食含水量：<strong id="res-food-water">147</strong> ml ｜ 需額外補水：<strong id="res-extra-water" class="text-sage-water">53</strong> ml</div>
-          </div>
-        </div>
-
-        <!-- 今日統計區塊（移至每日所需代謝能下方） -->
-        <div class="mt-3 bg-sage-bar border border-[#CED9C6] rounded-xl p-3.5 text-sm text-sage-text">
-          <div id="summary-text" class="space-y-2">
-            <!-- 由 JS 動態填入 -->
-          </div>
-        </div>
-      </div>
-
-      <!-- 右欄：2. 新增／編輯紀錄 -->
-      <div id="input-card" class="lg:col-span-7 bg-sage-card rounded-2xl shadow-sm border border-[#DDE5D5] p-4 flex flex-col transition-colors">
-        <div class="flex items-center justify-between border-b border-sage-soft pb-2 mb-3">
-          <h2 id="input-card-title" class="text-sm sm:text-base font-bold text-sage-text flex items-center gap-1.5">
-            <span>✏️</span> 2. 新增紀錄
-          </h2>
-          <span id="edit-badge" class="hidden text-xs font-bold bg-[#FDF3E7] text-sage-edit border border-[#EBCBA6] px-2.5 py-0.5 rounded-full">
-            編輯模式中
-          </span>
-        </div>
-
-        <!-- 共用列：日期/時間 & 氣溫 -->
-        <div class="bg-sage-warm border border-[#DFDBD0] rounded-xl p-2.5 mb-3 flex flex-wrap items-center gap-2 text-sm">
-          <div class="flex items-center gap-1.5 flex-1 min-w-[230px]">
-            <label for="inp-record-time" class="font-bold text-sage-text whitespace-nowrap text-xs sm:text-sm">日期/時間:</label>
-            <input id="inp-record-time" type="text" placeholder="YYYY/MM/DD (日) HH:MM"
-                   class="flex-1 min-w-[140px] rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-            <button id="btn-now" type="button"
-                    class="px-2.5 py-1.5 bg-white hover:bg-sage-soft border border-gray-300 rounded-lg text-xs font-medium text-sage-text active:scale-95 transition">
-              現在
-            </button>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <label for="inp-temp" class="font-bold text-sage-text whitespace-nowrap text-xs sm:text-sm">氣溫 (°C):</label>
-            <input id="inp-temp" type="number" step="0.1" placeholder="選填"
-                   class="w-20 rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-          </div>
-        </div>
-
-        <!-- 分頁 Tabs -->
-        <div class="flex border-b border-gray-200 mb-3 text-sm font-medium">
-          <button id="tab-btn-food" type="button"
-                  class="flex-1 sm:flex-none px-4 py-2 rounded-t-lg border-b-2 border-sage-accent text-sage-header bg-sage-soft/60 font-bold transition">
-            🍽️ 飲食 / 飲水紀錄
-          </button>
-          <button id="tab-btn-potty" type="button"
-                  class="flex-1 sm:flex-none px-4 py-2 rounded-t-lg border-b-2 border-transparent text-gray-500 hover:text-sage-text transition">
-            🚽 排尿 / 排便與行為
-          </button>
-        </div>
-
-        <!-- 分頁 A：飲食 / 飲水紀錄 -->
-        <div id="tab-panel-food" class="space-y-3 text-sm">
-          <!-- 子區塊：主食營養標示 -->
-          <div class="bg-sage-sub border border-[#DCE4D5] rounded-xl p-3">
-            <div class="text-xs font-bold text-sage-header mb-2 flex items-center justify-between">
-              <span>主食營養標示（修改會即時連動左欄計算）</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div>
-                <label for="inp-kcal-100g" class="block text-xs text-[#4F6358] mb-1">主食熱量(每100g)*</label>
-                <input id="inp-kcal-100g" type="number" step="0.1" value="103"
-                       class="w-full rounded-lg border border-gray-300 px-2.5 py-1.5 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-              </div>
-              <div>
-                <label for="inp-moisture" class="block text-xs text-[#4F6358] mb-1">主食含水量 %*</label>
-                <input id="inp-moisture" type="number" step="0.1" value="76.5"
-                       class="w-full rounded-lg border border-gray-300 px-2.5 py-1.5 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-              </div>
-              <div>
-                <label for="inp-can-weight" class="block text-xs text-[#4F6358] mb-1">每罐/包重量 (g)</label>
-                <input id="inp-can-weight" type="number" step="0.1" value="40"
-                       class="w-full rounded-lg border border-gray-300 px-2.5 py-1.5 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-              </div>
-            </div>
-          </div>
-
-          <!-- 飲食表單欄位 -->
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-            <div class="sm:col-span-8 space-y-2.5">
-              <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-                <label for="inp-food-name" class="sm:w-28 text-sage-text font-medium">食物品項/備註:</label>
-                <input id="inp-food-name" type="text" value="主食罐/乾糧"
-                       class="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-              </div>
-
-              <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label for="inp-food-kcal" class="block text-xs font-medium text-sage-text mb-1">熱量 (kcal):</label>
-                  <input id="inp-food-kcal" type="number" step="0.1" value="0"
-                         class="w-full rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-                </div>
-                <div>
-                  <label for="inp-food-water" class="block text-xs font-medium text-sage-text mb-1">食物水分 (ml/g):</label>
-                  <input id="inp-food-water" type="number" step="0.1" value="0"
-                         class="w-full rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-                </div>
-              </div>
-
-              <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-                <label for="inp-drink-water" class="sm:w-28 font-bold text-sage-water">額外飲水量 (ml):</label>
-                <input id="inp-drink-water" type="number" step="0.1" value="0"
-                       class="w-full sm:w-32 rounded-lg border border-[#B3CCE0] bg-[#F4F9FC] px-3 py-1.5 text-sage-water font-semibold focus:outline-none focus:ring-2 focus:ring-sage-water" />
-              </div>
-
-              <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-                <label for="inp-food-note" class="sm:w-28 text-sage-text font-medium">補充說明:</label>
-                <input id="inp-food-note" type="text" placeholder="選填，例如：拌水半湯匙"
-                       class="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-              </div>
-            </div>
-
-            <!-- 拍照辨識卡路里按鈕 -->
-            <div class="sm:col-span-4 flex flex-col justify-center">
-              <input id="inp-photo-file" type="file" accept="image/*" class="hidden" />
-              <button id="btn-ocr-photo" type="button"
-                      class="w-full min-h-[76px] sm:min-h-[112px] bg-sage-warm hover:bg-[#E7E3D8] border border-[#D4CFC2] rounded-xl px-3 py-3 text-sage-text font-bold text-xs sm:text-sm flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition">
-                <span class="text-2xl">📷</span>
-                <span class="text-center leading-tight">罐頭/食物背面照片<br>判斷卡路里</span>
-              </button>
-              <span class="text-[11px] text-gray-500 text-center mt-1">支援手機拍照 / 上傳圖片</span>
-            </div>
-          </div>
-
-          <!-- 飲食按鈕列 -->
-          <div class="pt-2 flex flex-wrap items-center gap-2">
-            <button id="btn-fill-can" type="button"
-                    class="px-3.5 py-2 bg-[#E0E8D5] hover:bg-[#D2DEC2] text-sage-text font-medium rounded-xl text-xs sm:text-sm active:scale-95 transition">
-              帶入單罐主食資訊
-            </button>
-            <button id="btn-food-submit" type="button"
-                    class="px-4 py-2 bg-sage-accent hover:bg-[#4E6650] text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm active:scale-95 transition">
-              ＋ 新增飲食／飲水紀錄
-            </button>
-            <button id="btn-food-cancel" type="button"
-                    class="hidden px-3.5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium rounded-xl text-xs sm:text-sm active:scale-95 transition">
-              取消編輯
-            </button>
-          </div>
-        </div>
-
-        <!-- 分頁 B：排尿 / 排便與行為 -->
-        <div id="tab-panel-potty" class="hidden space-y-3 text-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-            <label for="inp-pee-count" class="sm:w-32 font-medium text-sage-text">排尿次數:</label>
-            <div class="flex items-center gap-2">
-              <input id="inp-pee-count" type="number" min="0" value="1"
-                     class="w-24 rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-              <button id="btn-pee-plus" type="button"
-                      class="px-3 py-2 bg-[#E0E8D5] hover:bg-[#D2DEC2] text-sage-text font-bold rounded-lg active:scale-95 transition">
-                +1
-              </button>
-            </div>
-          </div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-            <label for="sel-pee-size" class="sm:w-32 font-medium text-sage-text">尿塊大小 / 備註:</label>
-            <select id="sel-pee-size"
-                    class="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-sage-accent">
-              <option value="正常(拳頭/雞蛋大小)">正常(拳頭/雞蛋大小)</option>
-              <option value="偏小">偏小</option>
-              <option value="明顯變大">明顯變大</option>
-              <option value="異常/無尿">異常/無尿</option>
-            </select>
-          </div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-            <label for="sel-poop-status" class="sm:w-32 font-medium text-sage-text">排便次數 / 形狀:</label>
-            <select id="sel-poop-status"
-                    class="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-sage-accent">
-              <option value="1次/成形條狀">1次/成形條狀</option>
-              <option value="無排便" selected>無排便</option>
-              <option value="偏乾硬(羊大便)">偏乾硬(羊大便)</option>
-              <option value="帶毛">帶毛</option>
-              <option value="偏軟/拉肚子">偏軟/拉肚子</option>
-            </select>
-          </div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-            <label for="inp-behavior" class="sm:w-32 font-medium text-sage-text">行為與活動備註:</label>
-            <input id="inp-behavior" type="text" placeholder="選填，例如：精神很好、晚上跑酷"
-                   class="w-full sm:flex-1 rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sage-accent" />
-          </div>
-
-          <div class="pt-2 flex flex-wrap items-center gap-2">
-            <button id="btn-potty-submit" type="button"
-                    class="px-4 py-2 bg-sage-header hover:bg-[#2F4442] text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm active:scale-95 transition">
-              ＋ 新增排泄／行為紀錄
-            </button>
-            <button id="btn-potty-cancel" type="button"
-                    class="hidden px-3.5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium rounded-xl text-xs sm:text-sm active:scale-95 transition">
-              取消編輯
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 工具列：每日紀錄明細標題與操作按鈕 -->
-    <section class="bg-sage-bar border border-[#CED9C6] rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
-      <h2 class="text-sm sm:text-base font-bold text-sage-text flex items-center gap-1.5">
-        <span>📝</span> 每日紀錄明細
-      </h2>
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btn-edit-selected" type="button"
-                class="px-3 py-1.5 bg-[#FDF3E7] hover:bg-[#F9E7D2] border border-[#EBCBA6] text-[#8C5114] font-semibold rounded-xl text-xs sm:text-sm active:scale-95 transition">
-          ✏️ 編輯選取紀錄
-        </button>
-        <button id="btn-delete-selected" type="button"
-                class="px-3 py-1.5 bg-[#F7E3E3] hover:bg-[#F0D1D1] border border-[#E6BEBE] text-[#8B2626] font-semibold rounded-xl text-xs sm:text-sm active:scale-95 transition">
-          刪除選取紀錄
-        </button>
-        <input id="inp-import-csv" type="file" accept=".csv,text/csv" class="hidden" />
-        <button id="btn-import-csv" type="button"
-                class="px-3 py-1.5 bg-sage-soft hover:bg-[#DDE7D2] border border-[#C3D2B6] text-sage-header font-semibold rounded-xl text-xs sm:text-sm active:scale-95 transition">
-          📥 匯入 CSV
-        </button>
-        <button id="btn-export-csv" type="button"
-                class="px-3 py-1.5 bg-white hover:bg-sage-soft border border-gray-300 text-sage-text font-semibold rounded-xl text-xs sm:text-sm active:scale-95 transition">
-          匯出 CSV
-        </button>
-      </div>
-    </section>
-
-    <!-- 下半部：紀錄表格 -->
-    <section class="bg-white rounded-2xl shadow-sm border border-[#DDE5D5] overflow-hidden flex-1 flex flex-col">
-      <div class="px-4 py-2 bg-sage-sub border-b border-[#E3EAD9] flex items-center justify-between text-xs text-[#4F6358]">
-        <span>💡 提示：點一下選取紀錄列，<strong>雙擊紀錄列</strong>（或按「編輯選取紀錄」）即可直接編輯</span>
-        <span id="record-count" class="font-semibold">共 0 筆</span>
-      </div>
-      <div class="table-container overflow-x-auto flex-1">
-        <table class="w-full text-left border-collapse min-w-[980px] text-xs sm:text-sm">
-          <thead class="bg-sage-header text-white sticky top-0 z-10">
-            <tr>
-              <th class="px-3 py-2.5 font-semibold text-center whitespace-nowrap">時間 (西元/星期)</th>
-              <th class="px-2 py-2.5 font-semibold text-center whitespace-nowrap">氣溫(°C)</th>
-              <th class="px-2 py-2.5 font-semibold text-center whitespace-nowrap">分類</th>
-              <th class="px-3 py-2.5 font-semibold whitespace-nowrap">食物品項</th>
-              <th class="px-2 py-2.5 font-semibold text-center whitespace-nowrap">熱量(kcal)</th>
-              <th class="px-2 py-2.5 font-semibold text-center whitespace-nowrap">食物水分(ml)</th>
-              <th class="px-2 py-2.5 font-semibold text-center whitespace-nowrap">飲水量(ml)</th>
-              <th class="px-2 py-2.5 font-semibold text-center whitespace-nowrap">排尿次數</th>
-              <th class="px-3 py-2.5 font-semibold whitespace-nowrap">尿塊大小 / 備註</th>
-              <th class="px-3 py-2.5 font-semibold whitespace-nowrap">排便次數 / 形狀</th>
-              <th class="px-3 py-2.5 font-semibold whitespace-nowrap">行為與活動備註</th>
-            </tr>
-          </thead>
-          <tbody id="records-tbody" class="divide-y divide-[#EEF2E8]">
-            <!-- 由 JS 動態渲染 -->
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <!-- 自訂訊息提示 Toast -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-sage-header text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
-  </div>
-
-  <!-- 刪除確認 Modal（取代 confirm()） -->
-  <div id="delete-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5">
-      <h3 class="text-base font-bold text-sage-text mb-2">確認刪除</h3>
-      <p class="text-sm text-gray-600 mb-5">確定要刪除選取的這筆紀錄嗎？刪除後無法復原。</p>
-      <div class="flex justify-end gap-2">
-        <button id="btn-del-cancel" type="button" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium">
-          取消
-        </button>
-        <button id="btn-del-confirm" type="button" class="px-4 py-2 rounded-xl bg-[#B33939] hover:bg-[#962D2D] text-white text-sm font-bold">
-          確定刪除
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 匯入 CSV 確認 Modal -->
-  <div id="import-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5">
-      <h3 class="text-base font-bold text-sage-text mb-2">📥 匯入 CSV 確認</h3>
-      <p id="import-modal-desc" class="text-sm text-gray-600 mb-5 leading-relaxed">
-        已解析到 0 筆紀錄，請選擇匯入方式：
-      </p>
-      <div class="flex flex-col gap-2">
-        <button id="btn-import-merge" type="button" class="w-full px-4 py-2.5 rounded-xl bg-sage-accent hover:bg-[#4E6650] text-white text-sm font-bold transition">
-          合併到現有紀錄（自動略過重複）
-        </button>
-        <button id="btn-import-replace" type="button" class="w-full px-4 py-2.5 rounded-xl bg-[#FDF3E7] hover:bg-[#F9E7D2] border border-[#EBCBA6] text-[#8C5114] text-sm font-semibold transition">
-          覆蓋全部現有紀錄
-        </button>
-        <button id="btn-import-cancel" type="button" class="w-full px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium transition">
-          取消
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Gemini 照片辨識載入與確認 Modal -->
-  <div id="ocr-modal" class="hidden fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-sage-soft pb-2 mb-3">
-        <h3 class="text-base font-bold text-sage-text">📷 照片營養標示辨識結果</h3>
-        <button id="btn-ocr-close" type="button" class="text-gray-400 hover:text-gray-700 text-lg leading-none">&times;</button>
-      </div>
-
-      <!-- Loading 狀態 -->
-      <div id="ocr-loading" class="py-8 flex flex-col items-center justify-center gap-3">
-        <div class="w-10 h-10 border-4 border-sage-soft border-t-sage-accent rounded-full animate-spin"></div>
-        <p class="text-sm text-sage-text font-medium">正在透過 AI 辨識包裝上的熱量與水分...</p>
-      </div>
-
-      <!-- 辨識完成表單 -->
-      <div id="ocr-result" class="hidden space-y-3 text-sm">
-        <div class="text-xs text-gray-600 bg-sage-sub p-2.5 rounded-lg border border-sage-soft">
-          ✅ 已完成辨識！請確認數值並可依實際餵食量調整重量：
-        </div>
-        <div class="grid grid-cols-2 gap-3">
+  <div class="container">
+    <div class="grid">
+      <!-- 左欄：基本資料 + DER + 今日統計 -->
+      <div class="card">
+        <h2>1. 基本資料</h2>
+        <div class="avatar-row">
+          <div class="avatar-box" id="avatarBox" onclick="document.getElementById('avatarInput').click()">🐱<br>無照片</div>
           <div>
-            <label class="block text-xs font-medium text-sage-text mb-1">每100g 熱量 (kcal)</label>
-            <input id="ocr-kcal-100g" type="number" step="0.1" class="w-full rounded-lg border border-gray-300 px-3 py-1.5" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-sage-text mb-1">含水量 (%)</label>
-            <input id="ocr-moisture" type="number" step="0.1" class="w-full rounded-lg border border-gray-300 px-3 py-1.5" />
+            <div style="font-weight:700; margin-bottom:5px;">圓寶照片</div>
+            <input type="file" id="avatarInput" accept="image/*" class="hidden" onchange="uploadAvatar(event)" />
+            <button class="btn btn-soft" onclick="document.getElementById('avatarInput').click()">📷 上傳照片</button>
+            <button class="btn btn-danger hidden" id="btnRemoveAvatar" onclick="removeAvatar()">移除</button>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-medium text-sage-text mb-1">本次餵食重量 (g) <span class="text-gray-400">（如半罐可自行修改）</span></label>
-          <input id="ocr-eat-g" type="number" step="0.1" class="w-full rounded-lg border border-gray-300 px-3 py-1.5" />
+        <div class="field"><label>體重 (公斤)</label><input id="weight" type="number" step="0.1" value="4.0" oninput="updateCalc()" /></div>
+        <div class="field"><label>貓咪類型</label>
+          <select id="catType" onchange="updateCalc()">
+            <option>成貓(室內/低活動量)</option>
+            <option>成貓(一般活動量)</option>
+            <option>減重中成貓</option>
+            <option>幼貓/成長期</option>
+          </select>
         </div>
-
-        <div id="ocr-preview" class="bg-sage-soft border border-[#D4E0C8] rounded-xl p-3 text-center font-bold text-sage-header">
-          換算本次攝取：熱量 0.0 kcal ｜ 食物水分 0.0 ml
+        <div class="field"><label>有無結紮</label>
+          <select id="neutered" onchange="updateCalc()">
+            <option>已結紮</option>
+            <option>未結紮</option>
+          </select>
         </div>
-
-        <div>
-          <div class="text-xs text-gray-500 mb-1">AI 摘要／原始辨識文字：</div>
-          <div id="ocr-raw-text" class="text-xs bg-gray-50 border border-gray-200 rounded-lg p-2.5 max-h-28 overflow-y-auto whitespace-pre-wrap text-gray-700"></div>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button id="btn-ocr-cancel" type="button" class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium text-sm">
-            取消
-          </button>
-          <button id="btn-ocr-apply" type="button" class="px-4 py-2 rounded-xl bg-sage-accent hover:bg-[#4E6650] text-white font-bold text-sm">
-            套用至飲食欄位
-          </button>
-        </div>
+        <div class="info-box" id="calcResult"></div>
+        <div class="summary-box" id="summaryResult"></div>
       </div>
 
-      <!-- 辨識錯誤狀態 -->
-      <div id="ocr-error" class="hidden space-y-3 py-4 text-center">
-        <div class="text-3xl">⚠️</div>
-        <p id="ocr-error-msg" class="text-sm text-[#8B2626]"></p>
-        <button id="btn-ocr-err-close" type="button" class="px-4 py-2 rounded-xl bg-gray-200 text-gray-700 text-sm font-medium">
-          關閉
-        </button>
+      <!-- 右欄：新增／編輯紀錄 -->
+      <div class="card">
+        <h2 id="formTitle">2. 新增紀錄</h2>
+        <div class="time-bar">
+          <label><b>日期/時間:</b></label>
+          <input id="recTime" style="width:170px;" />
+          <button class="btn btn-ghost" onclick="resetTimeNow()">現在</button>
+          <label><b>氣溫(°C):</b></label>
+          <input id="recTemp" type="number" step="0.1" placeholder="選填" style="width:72px;" />
+        </div>
+
+        <div class="tabs">
+          <div class="tab active" id="tabBtnFood" onclick="switchTab('food')">🍽️ 飲食 / 飲水紀錄</div>
+          <div class="tab" id="tabBtnPotty" onclick="switchTab('potty')">🚽 排尿 / 排便與行為</div>
+        </div>
+
+        <div id="tabFood">
+          <div class="spec-box">
+            <div class="field"><label>主食熱量 (每100g kcal)</label><input id="kcal100g" type="number" step="0.1" value="103.0" oninput="updateCalc()" /></div>
+            <div class="field"><label>主食含水量 (%)</label><input id="moisture" type="number" step="0.1" value="76.5" oninput="updateCalc()" /></div>
+            <div class="field"><label>每罐/個/包 重量(g)</label><input id="canWeight" type="number" step="0.1" value="40.0" oninput="updateCalc()" /></div>
+          </div>
+          <div class="field"><label>食物品項 / 備註</label><input id="foodName" value="主食罐/乾糧" /></div>
+          <div class="field"><label>熱量 (kcal)</label><input id="foodKcal" type="number" step="0.1" value="0" /></div>
+          <div class="field"><label>食物水分 (ml/g)</label><input id="foodWater" type="number" step="0.1" value="0" /></div>
+          <div class="field"><label style="color:#2B5B84;font-weight:700;">額外飲水量 (ml)</label><input id="drinkWater" type="number" step="0.1" value="0" /></div>
+          <div class="field"><label>補充說明</label><input id="foodNote" placeholder="選填" /></div>
+          <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
+            <button class="btn btn-soft" onclick="fillSingleCan()">帶入單罐主食資訊</button>
+            <button class="btn btn-primary" id="btnFoodSubmit" onclick="saveFood()">＋ 新增飲食／飲水紀錄</button>
+            <button class="btn btn-ghost hidden" id="btnFoodCancel" onclick="cancelEdit()">取消編輯</button>
+          </div>
+        </div>
+
+        <div id="tabPotty" class="hidden">
+          <div class="field">
+            <label>排尿次數</label>
+            <div style="display:flex; gap:6px; width:60%;">
+              <input id="peeCnt" type="number" value="1" style="width:100%;" />
+              <button class="btn btn-soft" onclick="document.getElementById('peeCnt').value = (+document.getElementById('peeCnt').value||0)+1">+1</button>
+            </div>
+          </div>
+          <div class="field"><label>尿塊大小 / 備註</label>
+            <select id="peeSize">
+              <option>正常(拳頭/雞蛋大小)</option>
+              <option>偏小</option>
+              <option>明顯變大</option>
+              <option>異常/無尿</option>
+            </select>
+          </div>
+          <div class="field"><label>排便次數 / 形狀</label>
+            <select id="poopStatus">
+              <option>1次/成形條狀</option>
+              <option selected>無排便</option>
+              <option>偏乾硬(羊大便)</option>
+              <option>帶毛</option>
+              <option>偏軟/拉肚子</option>
+            </select>
+          </div>
+          <div class="field"><label>行為與活動備註</label><input id="behavior" placeholder="例如：主動出籠、討摸" /></div>
+          <div style="display:flex; gap:6px; margin-top:10px;">
+            <button class="btn btn-header" id="btnPottySubmit" onclick="savePotty()">＋ 新增排泄／行為紀錄</button>
+            <button class="btn btn-ghost hidden" id="btnPottyCancel" onclick="cancelEdit()">取消編輯</button>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <script>
-    // ================= 常數與狀態 =================
-    const STORAGE_KEY_RECORDS = 'yuanbao_log_records_v1';
-    const STORAGE_KEY_PROFILE = 'yuanbao_log_profile_v1';
-    const STORAGE_KEY_CAT_PHOTO = 'yuanbao_cat_photo_v1';
-    const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']; // JS getDay(): 0 為星期日
-
-    let records = [];
-    let selectedId = null;
-    let editingId = null;
-    let currentDER = 198;
-    let currentWaterGoal = 200;
-    let pendingImportRecords = [];
-    // ================= 工具函式 =================
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('opacity-0');
-      el.classList.add('opacity-100');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        el.classList.remove('opacity-100');
-        el.classList.add('opacity-0');
-      }, 2400);
-    }
-
-    /** 統一輸出格式：YYYY/MM/DD (星期) HH:MM */
-    function formatDT(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      const wd = WEEKDAYS[date.getDay()];
-      const hh = String(date.getHours()).padStart(2, '0');
-      const mm = String(date.getMinutes()).padStart(2, '0');
-      return `${y}/${m}/${d} (${wd}) ${hh}:${mm}`;
-    }
-
-    /** 解析時間字串（支援 YYYY/MM/DD HH:MM、MM/DD HH:MM、含或不含星期） */
-    function parseRecordDT(timeStr) {
-      if (!timeStr) return null;
-      const cleaned = timeStr.replace(/\s*\([日一二三四五六]\)\s*/g, ' ').trim();
-      // YYYY/MM/DD HH:MM 或 YYYY-MM-DD HH:MM
-      let m = cleaned.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{1,2})$/);
-      if (m) {
-        const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
-        if (!isNaN(dt.getTime())) return dt;
-      }
-      // MM/DD HH:MM 或 MM-DD HH:MM（自動補今年）
-      m = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{1,2})$/);
-      if (m) {
-        const nowY = new Date().getFullYear();
-        const dt = new Date(nowY, Number(m[1]) - 1, Number(m[2]), Number(m[3]), Number(m[4]));
-        if (!isNaN(dt.getTime())) return dt;
-      }
-      return null;
-    }
-
-    function getValidatedFormattedTime() {
-      const raw = document.getElementById('inp-record-time').value.trim();
-      const dt = parseRecordDT(raw);
-      if (!dt) {
-        showToast('⚠️ 日期格式錯誤，請使用 YYYY/MM/DD HH:MM 或 MM/DD HH:MM');
-        return null;
-      }
-      const formatted = formatDT(dt);
-      document.getElementById('inp-record-time').value = formatted;
-      return formatted;
-    }
-
-    // ================= LocalStorage 存取 =================
-    function loadAllData() {
-      try {
-        const rawRec = localStorage.getItem(STORAGE_KEY_RECORDS);
-        records = rawRec ? JSON.parse(rawRec) : [];
-      } catch {
-        records = [];
-      }
-      try {
-        const rawProf = localStorage.getItem(STORAGE_KEY_PROFILE);
-        if (rawProf) {
-          const p = JSON.parse(rawProf);
-          if (p.weight != null) document.getElementById('inp-weight').value = p.weight;
-          if (p.type) document.getElementById('sel-type').value = p.type;
-          if (p.neutered) document.getElementById('sel-neutered').value = p.neutered;
-          if (p.kcal100g != null) document.getElementById('inp-kcal-100g').value = p.kcal100g;
-          if (p.moisture != null) document.getElementById('inp-moisture').value = p.moisture;
-          if (p.canWeight != null) document.getElementById('inp-can-weight').value = p.canWeight;
-        }
-      } catch {
-        // 忽略損壞的設定
-      }
-      loadCatPhoto();
-    }
-
-    // ================= 貓咪照片上傳、壓縮與儲存 =================
-    function renderCatPhoto(dataUrl) {
-      const img = document.getElementById('cat-photo-img');
-      const placeholder = document.getElementById('cat-photo-placeholder');
-      const btnRemove = document.getElementById('btn-remove-cat-photo');
-
-      if (dataUrl) {
-        img.src = dataUrl;
-        img.classList.remove('hidden');
-        placeholder.classList.add('hidden');
-        btnRemove.classList.remove('hidden');
-      } else {
-        img.src = '';
-        img.classList.add('hidden');
-        placeholder.classList.remove('hidden');
-        btnRemove.classList.add('hidden');
-      }
-    }
-
-    function loadCatPhoto() {
-      try {
-        const savedPhoto = localStorage.getItem(STORAGE_KEY_CAT_PHOTO);
-        renderCatPhoto(savedPhoto || '');
-      } catch {
-        renderCatPhoto('');
-      }
-    }
-
-    function handleCatPhotoSelect(file) {
-      if (!file || !file.type.startsWith('image/')) {
-        showToast('⚠️ 請選擇有效的圖片檔案');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const MAX_SIZE = 400;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height) {
-            if (width > MAX_SIZE) {
-              height = Math.round((height * MAX_SIZE) / width);
-              width = MAX_SIZE;
-            }
-          } else {
-            if (height > MAX_SIZE) {
-              width = Math.round((width * MAX_SIZE) / height);
-              height = MAX_SIZE;
-            }
-          }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          try {
-            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-            localStorage.setItem(STORAGE_KEY_CAT_PHOTO, compressedDataUrl);
-            renderCatPhoto(compressedDataUrl);
-            showToast('✓ 已更新圓寶照片');
-          } catch {
-            showToast('⚠️ 照片儲存失敗，瀏覽器儲存空間不足');
-          }
-        };
-        img.onerror = () => showToast('⚠️ 無法讀取此圖片檔案');
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function saveRecords() {
-      try {
-        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
-      } catch {
-        showToast('⚠️ 瀏覽器儲存空間不足或受限');
-      }
-    }
-
-    function saveProfile() {
-      try {
-        const p = {
-          weight: parseFloat(document.getElementById('inp-weight').value) || 4.0,
-          type: document.getElementById('sel-type').value,
-          neutered: document.getElementById('sel-neutered').value,
-          kcal100g: parseFloat(document.getElementById('inp-kcal-100g').value) || 0,
-          moisture: parseFloat(document.getElementById('inp-moisture').value) || 0,
-          canWeight: parseFloat(document.getElementById('inp-can-weight').value) || 0,
-        };
-        localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(p));
-      } catch {
-        // 忽略
-      }
-    }
-
-    // ================= 即時計算 =================
-    function updateCalculations() {
-      const weight = parseFloat(document.getElementById('inp-weight').value);
-      const kcal100g = parseFloat(document.getElementById('inp-kcal-100g').value);
-      const moisture = parseFloat(document.getElementById('inp-moisture').value);
-      const canWeight = parseFloat(document.getElementById('inp-can-weight').value);
-
-      if (isNaN(weight) || weight <= 0) return;
-
-      const rer = 70 * Math.pow(weight, 0.75);
-      const catType = document.getElementById('sel-type').value;
-      const neutered = document.getElementById('sel-neutered').value;
-
-      let factor = 1.2;
-      if (catType.includes('幼貓')) {
-        factor = 2.5;
-      } else if (catType.includes('減重')) {
-        factor = 0.8;
-      } else if (catType.includes('低活動量')) {
-        factor = neutered === '已結紮' ? 1.0 : 1.2;
-      } else {
-        factor = neutered === '已結紮' ? 1.2 : 1.4;
-      }
-
-      const der = rer * factor;
-      const waterGoal = weight * 50;
-      const foodG = kcal100g > 0 ? (der / kcal100g) * 100 : 0;
-      const cans = canWeight > 0 ? foodG / canWeight : 0;
-      const waterFromFood = !isNaN(moisture) ? foodG * (moisture / 100) : 0;
-      const extraWater = Math.max(0, waterGoal - waterFromFood);
-
-      currentDER = der;
-      currentWaterGoal = waterGoal;
-
-      document.getElementById('res-der').textContent = Math.round(der);
-      document.getElementById('res-water-goal').textContent = Math.round(waterGoal);
-      document.getElementById('res-food-g').textContent = Math.round(foodG);
-      document.getElementById('res-cans').textContent = cans.toFixed(1);
-      document.getElementById('res-food-water').textContent = Math.round(waterFromFood);
-      document.getElementById('res-extra-water').textContent = Math.round(extraWater);
-
-      saveProfile();
-      updateSummary();
-    }
-
-    // ================= 分頁切換 =================
-    function switchTab(tab) {
-      const isFood = tab === 'food';
-      const btnFood = document.getElementById('tab-btn-food');
-      const btnPotty = document.getElementById('tab-btn-potty');
-      const panelFood = document.getElementById('tab-panel-food');
-      const panelPotty = document.getElementById('tab-panel-potty');
-
-      if (isFood) {
-        panelFood.classList.remove('hidden');
-        panelPotty.classList.add('hidden');
-        btnFood.classList.add('border-sage-accent', 'text-sage-header', 'bg-sage-soft/60', 'font-bold');
-        btnFood.classList.remove('border-transparent', 'text-gray-500');
-        btnPotty.classList.remove('border-sage-accent', 'text-sage-header', 'bg-sage-soft/60', 'font-bold');
-        btnPotty.classList.add('border-transparent', 'text-gray-500');
-      } else {
-        panelPotty.classList.remove('hidden');
-        panelFood.classList.add('hidden');
-        btnPotty.classList.add('border-sage-accent', 'text-sage-header', 'bg-sage-soft/60', 'font-bold');
-        btnPotty.classList.remove('border-transparent', 'text-gray-500');
-        btnFood.classList.remove('border-sage-accent', 'text-sage-header', 'bg-sage-soft/60', 'font-bold');
-        btnFood.classList.add('border-transparent', 'text-gray-500');
-      }
-    }
-
-    // ================= 編輯模式控制 =================
-    function startEdit(id) {
-      const rec = records.find(r => r.id === id);
-      if (!rec) return;
-
-      editingId = id;
-      selectedId = id;
-      document.getElementById('input-card-title').innerHTML = `<span>✏️</span> 2. 編輯紀錄（${rec.time}）`;
-      document.getElementById('edit-badge').classList.remove('hidden');
-      document.getElementById('input-card').classList.add('ring-2', 'ring-sage-edit/60');
-
-      document.getElementById('inp-record-time').value = rec.time || formatDT(new Date());
-      document.getElementById('inp-temp').value = rec.temp || '';
-
-      if (rec.type === '飲食') {
-        switchTab('food');
-        document.getElementById('inp-food-name').value = rec.item || '';
-        document.getElementById('inp-food-kcal').value = rec.kcal !== '' ? rec.kcal : 0;
-        document.getElementById('inp-food-water').value = rec.water !== '' ? rec.water : 0;
-        document.getElementById('inp-drink-water').value = rec.drink !== '' ? rec.drink : 0;
-        document.getElementById('inp-food-note').value = rec.note || '';
-
-        const btnSub = document.getElementById('btn-food-submit');
-        btnSub.textContent = '✓ 儲存修改';
-        btnSub.className = 'px-4 py-2 bg-sage-edit hover:bg-[#A66A2D] text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm active:scale-95 transition';
-        document.getElementById('btn-food-cancel').classList.remove('hidden');
-      } else {
-        switchTab('potty');
-        document.getElementById('inp-pee-count').value = rec.pee_cnt !== '' ? rec.pee_cnt : 0;
-        document.getElementById('sel-pee-size').value = rec.pee_size || '正常(拳頭/雞蛋大小)';
-        document.getElementById('sel-poop-status').value = rec.poop || '無排便';
-        document.getElementById('inp-behavior').value = rec.note || '';
-
-        const btnSub = document.getElementById('btn-potty-submit');
-        btnSub.textContent = '✓ 儲存修改';
-        btnSub.className = 'px-4 py-2 bg-sage-edit hover:bg-[#A66A2D] text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm active:scale-95 transition';
-        document.getElementById('btn-potty-cancel').classList.remove('hidden');
-      }
-
-      renderTable();
-      // 手機版自動捲動至上方編輯區
-      document.getElementById('input-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    function cancelEdit() {
-      editingId = null;
-      document.getElementById('input-card-title').innerHTML = '<span>✏️</span> 2. 新增紀錄';
-      document.getElementById('edit-badge').classList.add('hidden');
-      document.getElementById('input-card').classList.remove('ring-2', 'ring-sage-edit/60');
-
-      const btnFood = document.getElementById('btn-food-submit');
-      btnFood.textContent = '＋ 新增飲食／飲水紀錄';
-      btnFood.className = 'px-4 py-2 bg-sage-accent hover:bg-[#4E6650] text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm active:scale-95 transition';
-      document.getElementById('btn-food-cancel').classList.add('hidden');
-
-      const btnPotty = document.getElementById('btn-potty-submit');
-      btnPotty.textContent = '＋ 新增排泄／行為紀錄';
-      btnPotty.className = 'px-4 py-2 bg-sage-header hover:bg-[#2F4442] text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm active:scale-95 transition';
-      document.getElementById('btn-potty-cancel').classList.add('hidden');
-
-      document.getElementById('inp-record-time').value = formatDT(new Date());
-      document.getElementById('inp-food-note').value = '';
-      document.getElementById('inp-drink-water').value = 0;
-      document.getElementById('inp-behavior').value = '';
-    }
-
-    // ================= 紀錄 CRUD =================
-    function addOrUpdateFoodRecord() {
-      const recordTime = getValidatedFormattedTime();
-      if (!recordTime) return;
-
-      const kcal = parseFloat(document.getElementById('inp-food-kcal').value);
-      const water = parseFloat(document.getElementById('inp-food-water').value);
-      const drink = parseFloat(document.getElementById('inp-drink-water').value);
-
-      if (isNaN(kcal) || isNaN(water) || isNaN(drink)) {
-        showToast('⚠️ 熱量、食物水分與額外飲水量請輸入有效數字');
-        return;
-      }
-
-      const rec = {
-        id: editingId || `${Date.now()}${Math.floor(Math.random() * 1000)}`,
-        time: recordTime,
-        temp: document.getElementById('inp-temp').value.trim(),
-        type: '飲食',
-        item: document.getElementById('inp-food-name').value.trim() || '主食罐/乾糧',
-        kcal: Number(kcal.toFixed(1)),
-        water: Number(water.toFixed(1)),
-        drink: Number(drink.toFixed(1)),
-        pee_cnt: '',
-        pee_size: '',
-        poop: '',
-        note: document.getElementById('inp-food-note').value.trim(),
-      };
-
-      if (editingId) {
-        const idx = records.findIndex(r => r.id === editingId);
-        if (idx !== -1) records[idx] = rec;
-        showToast('✓ 已更新飲食／飲水紀錄');
-        cancelEdit();
-      } else {
-        records.unshift(rec);
-        document.getElementById('inp-food-note').value = '';
-        document.getElementById('inp-drink-water').value = 0;
-        showToast('＋ 已新增飲食／飲水紀錄');
-      }
-
-      saveRecords();
-      renderTable();
-    }
-
-    function addOrUpdatePottyRecord() {
-      const recordTime = getValidatedFormattedTime();
-      if (!recordTime) return;
-
-      const peeCnt = parseInt(document.getElementById('inp-pee-count').value, 10);
-      const rec = {
-        id: editingId || `${Date.now()}${Math.floor(Math.random() * 1000)}`,
-        time: recordTime,
-        temp: document.getElementById('inp-temp').value.trim(),
-        type: '排泄',
-        item: '',
-        kcal: '',
-        water: '',
-        drink: '',
-        pee_cnt: isNaN(peeCnt) ? 0 : peeCnt,
-        pee_size: document.getElementById('sel-pee-size').value,
-        poop: document.getElementById('sel-poop-status').value,
-        note: document.getElementById('inp-behavior').value.trim(),
-      };
-
-      if (editingId) {
-        const idx = records.findIndex(r => r.id === editingId);
-        if (idx !== -1) records[idx] = rec;
-        showToast('✓ 已更新排泄／行為紀錄');
-        cancelEdit();
-      } else {
-        records.unshift(rec);
-        document.getElementById('inp-behavior').value = '';
-        showToast('＋ 已新增排泄／行為紀錄');
-      }
-
-      saveRecords();
-      renderTable();
-    }
-
-    function fillSingleCan() {
-      const kcal100g = parseFloat(document.getElementById('inp-kcal-100g').value);
-      const moisture = parseFloat(document.getElementById('inp-moisture').value);
-      const canWeight = parseFloat(document.getElementById('inp-can-weight').value);
-      if (isNaN(kcal100g) || isNaN(moisture) || isNaN(canWeight)) {
-        showToast('⚠️ 請確認主食營養標示皆為有效數字');
-        return;
-      }
-      document.getElementById('inp-food-kcal').value = (kcal100g * (canWeight / 100)).toFixed(1);
-      document.getElementById('inp-food-water').value = (canWeight * (moisture / 100)).toFixed(1);
-      showToast('已帶入單罐主食熱量與水分');
-    }
-
-    // ================= 表格渲染與統計 =================
-    function renderTable() {
-      // 依日期時間由新到舊排序
-      records.sort((a, b) => {
-        const da = parseRecordDT(a.time)?.getTime() || 0;
-        const db = parseRecordDT(b.time)?.getTime() || 0;
-        return db - da;
-      });
-
-      const tbody = document.getElementById('records-tbody');
-      document.getElementById('record-count').textContent = `共 ${records.length} 筆`;
-
-      if (records.length === 0) {
-        tbody.innerHTML = `
+    <!-- 紀錄表格 -->
+    <div class="toolbar">
+      <strong>📋 每日紀錄明細（點選列後可編輯或雙擊直接編輯）</strong>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn" style="background:#FDF3E7;color:#8C5114;" onclick="editSelected()">✏️ 編輯選取</button>
+        <button class="btn btn-danger" onclick="deleteSelected()">刪除選取</button>
+        <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="importCsv(event)" />
+        <button class="btn btn-ghost" onclick="document.getElementById('csvInput').click()">📥 匯入 CSV</button>
+        <button class="btn btn-ghost" onclick="exportCsv()">匯出 CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
           <tr>
-            <td colspan="11" class="text-center py-10 text-gray-400 text-sm">
-              目前尚無紀錄，請在上方表單新增圓寶的第一筆紀錄吧！
-            </td>
-          </tr>`;
-        updateSummary();
-        return;
-      }
+            <th>時間 (西元/星期)</th><th>氣溫(°C)</th><th>分類</th><th>食物品項</th>
+            <th>熱量(kcal)</th><th>食物水分(ml)</th><th>飲水量(ml)</th>
+            <th>排尿次數</th><th>尿塊大小/備註</th><th>排便次數/形狀</th><th>行為與活動備註</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
 
-      tbody.innerHTML = '';
-      records.forEach((r, idx) => {
-        const tr = document.createElement('tr');
-        const isSelected = r.id === selectedId;
-        tr.className = `cursor-pointer transition-colors ${idx % 2 === 1 ? 'bg-[#FAFBF8]' : 'bg-white'} hover:bg-sage-soft/70 ${isSelected ? 'selected-row' : ''}`;
-        tr.dataset.id = r.id;
+<script>
+const WEEKDAYS = ["日","一","二","三","四","五","六"];
+const STORAGE_KEY = "yuanbao_records_v2";
+const SYNC_URL_KEY = "yuanbao_sync_url";
+const AVATAR_KEY = "yuanbao_avatar_b64";
 
-        const typeBadge = r.type === '飲食'
-          ? '<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E6F0DF] text-[#3B5E3F]">飲食</span>'
-          : '<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E3ECF2] text-[#2F536E]">排泄</span>';
+let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+let selectedId = null;
+let editingId = null;
+let dailyDer = 170, dailyWaterGoal = 200;
 
-        tr.innerHTML = `
-          <td class="px-3 py-2 text-center whitespace-nowrap font-medium">${escapeHtml(r.time)}</td>
-          <td class="px-2 py-2 text-center whitespace-nowrap">${escapeHtml(r.temp)}</td>
-          <td class="px-2 py-2 text-center whitespace-nowrap">${typeBadge}</td>
-          <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.item)}</td>
-          <td class="px-2 py-2 text-center whitespace-nowrap">${escapeHtml(r.kcal)}</td>
-          <td class="px-2 py-2 text-center whitespace-nowrap">${escapeHtml(r.water)}</td>
-          <td class="px-2 py-2 text-center whitespace-nowrap text-sage-water font-semibold">${escapeHtml(r.drink)}</td>
-          <td class="px-2 py-2 text-center whitespace-nowrap">${escapeHtml(r.pee_cnt)}</td>
-          <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.pee_size)}</td>
-          <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.poop)}</td>
-          <td class="px-3 py-2 min-w-[140px]">${escapeHtml(r.note)}</td>
-        `;
+function formatDt(dt) {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth()+1).padStart(2,"0");
+  const d = String(dt.getDate()).padStart(2,"0");
+  const hh = String(dt.getHours()).padStart(2,"0");
+  const mm = String(dt.getMinutes()).padStart(2,"0");
+  return `${y}/${m}/${d} (${WEEKDAYS[dt.getDay()]}) ${hh}:${mm}`;
+}
 
-        // 點選高亮
-        tr.addEventListener('click', () => {
-          selectedId = r.id;
-          tbody.querySelectorAll('tr').forEach(row => row.classList.remove('selected-row'));
-          tr.classList.add('selected-row');
-        });
+function parseRecordDt(str) {
+  if (!str) return null;
+  const clean = String(str).replace(/\s*\([一二三四五六日]\)\s*/g, " ").trim();
+  const mFull = clean.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{1,2})$/);
+  if (mFull) return new Date(+mFull[1], +mFull[2]-1, +mFull[3], +mFull[4], +mFull[5]);
+  const mShort = clean.match(/^(\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{1,2})$/);
+  if (mShort) return new Date(new Date().getFullYear(), +mShort[1]-1, +mShort[2], +mShort[3], +mShort[4]);
+  return null;
+}
 
-        // 雙擊直接編輯
-        tr.addEventListener('dblclick', () => {
-          startEdit(r.id);
-        });
+function resetTimeNow() { document.getElementById("recTime").value = formatDt(new Date()); }
+function saveLocal() { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
 
-        tbody.appendChild(tr);
-      });
+function switchTab(tab) {
+  document.getElementById("tabFood").classList.toggle("hidden", tab !== "food");
+  document.getElementById("tabPotty").classList.toggle("hidden", tab !== "potty");
+  document.getElementById("tabBtnFood").classList.toggle("active", tab === "food");
+  document.getElementById("tabBtnPotty").classList.toggle("active", tab === "potty");
+}
 
-      updateSummary();
+function updateCalc() {
+  const w = parseFloat(document.getElementById("weight").value) || 0;
+  const k100 = parseFloat(document.getElementById("kcal100g").value) || 0;
+  const m = parseFloat(document.getElementById("moisture").value) || 0;
+  const cw = parseFloat(document.getElementById("canWeight").value) || 0;
+  const type = document.getElementById("catType").value;
+  const n = document.getElementById("neutered").value;
+
+  const rer = 70 * Math.pow(w, 0.75);
+  let factor = 1.2;
+  if (type.includes("幼貓")) factor = 2.5;
+  else if (type.includes("減重")) factor = 0.8;
+  else if (type.includes("低活動量")) factor = (n === "已結紮") ? 1.0 : 1.2;
+  else factor = (n === "已結紮") ? 1.2 : 1.4;
+
+  dailyDer = rer * factor;
+  dailyWaterGoal = w * 50;
+  const foodG = k100 > 0 ? (dailyDer / k100) * 100 : 0;
+  const cans = cw > 0 ? foodG / cw : 0;
+  const waterFood = foodG * (m / 100);
+  const extra = Math.max(0, dailyWaterGoal - waterFood);
+
+  document.getElementById("calcResult").innerHTML =
+    `每日所需代謝能 (DER): <b>${dailyDer.toFixed(0)} kcal</b> ｜ 建議總攝水量: <b>${dailyWaterGoal.toFixed(0)} ml</b><br>` +
+    `若全吃此主食需: ${foodG.toFixed(0)} g (約 ${cans.toFixed(1)} 罐/包)<br>` +
+    `主食含水量: ${waterFood.toFixed(0)} ml ｜ 需額外補水: ${extra.toFixed(0)} ml`;
+  updateSummary();
+}
+
+function updateSummary() {
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,"0")}/${String(now.getDate()).padStart(2,"0")} (${WEEKDAYS[now.getDay()]})`;
+  let kcal = 0, fw = 0, drink = 0, pee = 0, poop = 0;
+  records.forEach(r => {
+    const dt = parseRecordDt(r.time);
+    if (dt && dt.toDateString() === now.toDateString()) {
+      if (r.kcal !== "" && r.kcal != null) kcal += Number(r.kcal);
+      if (r.water !== "" && r.water != null) fw += Number(r.water);
+      if (r.drink !== "" && r.drink != null) drink += Number(r.drink);
+      if (r.pee_cnt !== "" && r.pee_cnt != null) pee += Number(r.pee_cnt);
+      if (r.poop && !String(r.poop).includes("無排便")) poop += 1;
     }
+  });
+  document.getElementById("summaryResult").innerHTML =
+    `📅 今日 (${todayStr}) 統計：<br>` +
+    `熱量 ${kcal.toFixed(0)} / ${dailyDer.toFixed(0)} kcal ｜ 總攝水 ${(fw+drink).toFixed(0)} / ${dailyWaterGoal.toFixed(0)} ml (食物 ${fw.toFixed(0)} + 飲水 ${drink.toFixed(0)})<br>` +
+    `排尿 ${pee} 次 ｜ 排便 ${poop} 次`;
+}
 
-    function escapeHtml(val) {
-      if (val === null || val === undefined) return '';
-      return String(val)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+function renderTable() {
+  records.sort((a, b) => (parseRecordDt(b.time)?.getTime() || 0) - (parseRecordDt(a.time)?.getTime() || 0));
+  const tbody = document.getElementById("tableBody");
+  tbody.innerHTML = "";
+  records.forEach(r => {
+    const tr = document.createElement("tr");
+    if (String(r.id) === String(selectedId)) tr.classList.add("selected");
+    tr.onclick = () => { selectedId = r.id; renderTable(); };
+    tr.ondblclick = () => { selectedId = r.id; editSelected(); };
+    const vals = [r.time, r.temp, r.type, r.item, r.kcal, r.water, r.drink, r.pee_cnt, r.pee_size, r.poop, r.note];
+    tr.innerHTML = vals.map(v => `<td>${v ?? ""}</td>`).join("");
+    tbody.appendChild(tr);
+  });
+  updateSummary();
+}
+
+function fillSingleCan() {
+  const k100 = +document.getElementById("kcal100g").value || 0;
+  const m = +document.getElementById("moisture").value || 0;
+  const cw = +document.getElementById("canWeight").value || 0;
+  document.getElementById("foodKcal").value = (k100 * (cw/100)).toFixed(1);
+  document.getElementById("foodWater").value = (cw * (m/100)).toFixed(1);
+}
+
+function saveFood() {
+  const dt = parseRecordDt(document.getElementById("recTime").value);
+  if (!dt) return alert("日期格式請用：YYYY/MM/DD HH:MM 或 MM/DD HH:MM");
+  const rec = {
+    id: editingId || String(Date.now()),
+    time: formatDt(dt),
+    temp: document.getElementById("recTemp").value.trim(),
+    type: "飲食",
+    item: document.getElementById("foodName").value,
+    kcal: Number(document.getElementById("foodKcal").value) || 0,
+    water: Number(document.getElementById("foodWater").value) || 0,
+    drink: Number(document.getElementById("drinkWater").value) || 0,
+    pee_cnt: "", pee_size: "", poop: "",
+    note: document.getElementById("foodNote").value
+  };
+  if (editingId) {
+    records = records.map(r => String(r.id) === String(editingId) ? rec : r);
+    cancelEdit();
+  } else {
+    records.unshift(rec);
+    document.getElementById("drinkWater").value = 0;
+    document.getElementById("foodNote").value = "";
+  }
+  saveLocal(); renderTable();
+}
+
+function savePotty() {
+  const dt = parseRecordDt(document.getElementById("recTime").value);
+  if (!dt) return alert("日期格式請用：YYYY/MM/DD HH:MM 或 MM/DD HH:MM");
+  const rec = {
+    id: editingId || String(Date.now()),
+    time: formatDt(dt),
+    temp: document.getElementById("recTemp").value.trim(),
+    type: "排泄",
+    item: "", kcal: "", water: "", drink: "",
+    pee_cnt: Number(document.getElementById("peeCnt").value) || 0,
+    pee_size: document.getElementById("peeSize").value,
+    poop: document.getElementById("poopStatus").value,
+    note: document.getElementById("behavior").value
+  };
+  if (editingId) {
+    records = records.map(r => String(r.id) === String(editingId) ? rec : r);
+    cancelEdit();
+  } else {
+    records.unshift(rec);
+    document.getElementById("behavior").value = "";
+  }
+  saveLocal(); renderTable();
+}
+
+function editSelected() {
+  const r = records.find(x => String(x.id) === String(selectedId));
+  if (!r) return alert("請先點選一筆要編輯的紀錄。");
+  editingId = r.id;
+  document.getElementById("formTitle").textContent = `2. 編輯紀錄（${r.time}）`;
+  document.getElementById("recTime").value = r.time;
+  document.getElementById("recTemp").value = r.temp || "";
+  if (r.type === "飲食") {
+    switchTab("food");
+    document.getElementById("foodName").value = r.item || "";
+    document.getElementById("foodKcal").value = r.kcal || 0;
+    document.getElementById("foodWater").value = r.water || 0;
+    document.getElementById("drinkWater").value = r.drink || 0;
+    document.getElementById("foodNote").value = r.note || "";
+    const b = document.getElementById("btnFoodSubmit");
+    b.textContent = "✓ 儲存修改"; b.className = "btn btn-edit";
+    document.getElementById("btnFoodCancel").classList.remove("hidden");
+  } else {
+    switchTab("potty");
+    document.getElementById("peeCnt").value = r.pee_cnt || 0;
+    document.getElementById("peeSize").value = r.pee_size || "正常(拳頭/雞蛋大小)";
+    document.getElementById("poopStatus").value = r.poop || "無排便";
+    document.getElementById("behavior").value = r.note || "";
+    const b = document.getElementById("btnPottySubmit");
+    b.textContent = "✓ 儲存修改"; b.className = "btn btn-edit";
+    document.getElementById("btnPottyCancel").classList.remove("hidden");
+  }
+}
+
+function cancelEdit() {
+  editingId = null;
+  document.getElementById("formTitle").textContent = "2. 新增紀錄";
+  document.getElementById("btnFoodSubmit").textContent = "＋ 新增飲食／飲水紀錄";
+  document.getElementById("btnFoodSubmit").className = "btn btn-primary";
+  document.getElementById("btnFoodCancel").classList.add("hidden");
+  document.getElementById("btnPottySubmit").textContent = "＋ 新增排泄／行為紀錄";
+  document.getElementById("btnPottySubmit").className = "btn btn-header";
+  document.getElementById("btnPottyCancel").classList.add("hidden");
+  resetTimeNow();
+}
+
+function deleteSelected() {
+  if (!selectedId) return;
+  if (!confirm("確定要刪除選取的紀錄嗎？")) return;
+  if (String(editingId) === String(selectedId)) cancelEdit();
+  records = records.filter(r => String(r.id) !== String(selectedId));
+  selectedId = null;
+  saveLocal(); renderTable();
+}
+
+// ===== 貓咪照片 =====
+function loadAvatar() {
+  const b64 = localStorage.getItem(AVATAR_KEY);
+  const box = document.getElementById("avatarBox");
+  const rm = document.getElementById("btnRemoveAvatar");
+  if (b64) { box.innerHTML = `<img src="${b64}" alt="圓寶" />`; rm.classList.remove("hidden"); }
+  else { box.innerHTML = "🐱<br>無照片"; rm.classList.add("hidden"); }
+}
+function uploadAvatar(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      const max = 300; let w = img.width, h = img.height;
+      if (w > h && w > max) { h = h * max / w; w = max; } else if (h > max) { w = w * max / h; h = max; }
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      localStorage.setItem(AVATAR_KEY, c.toDataURL("image/jpeg", 0.8));
+      loadAvatar();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function removeAvatar() { localStorage.removeItem(AVATAR_KEY); loadAvatar(); }
+
+// ===== Google Sheets 雲端同步 =====
+function setSyncUrl() {
+  const cur = localStorage.getItem(SYNC_URL_KEY) || "";
+  const url = prompt("請貼上 Google Apps Script 部署後的網頁應用程式網址：\n(https://script.google.com/macros/s/.../exec)", cur);
+  if (url !== null) {
+    localStorage.setItem(SYNC_URL_KEY, url.trim());
+    alert("同步網址已儲存！");
+  }
+}
+function getSyncUrl() {
+  let url = (localStorage.getItem(SYNC_URL_KEY) || "").trim();
+  if (!url) { setSyncUrl(); url = (localStorage.getItem(SYNC_URL_KEY) || "").trim(); }
+  return url;
+}
+async function pushToCloud() {
+  const url = getSyncUrl(); if (!url) return;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ records })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    alert(`已成功將 ${records.length} 筆紀錄同步至 Google 試算表！`);
+  } catch (err) { alert("上傳失敗：" + err.message); }
+}
+async function pullFromCloud() {
+  const url = getSyncUrl(); if (!url) return;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error("回傳格式不正確");
+    if (confirm(`雲端共有 ${data.length} 筆紀錄，是否覆蓋本地資料？`)) {
+      records = data; saveLocal(); renderTable();
+      alert(`已從雲端同步 ${data.length} 筆紀錄！`);
     }
+  } catch (err) { alert("下載失敗：" + err.message); }
+}
 
-    function updateSummary() {
-      const now = new Date();
-      const todayDateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} (${WEEKDAYS[now.getDay()]})`;
-
-      let totalKcal = 0;
-      let totalFoodWater = 0;
-      let totalDrink = 0;
-      let totalPee = 0;
-      let totalPoop = 0;
-
-      records.forEach(r => {
-        const dt = parseRecordDT(r.time);
-        if (dt &&
-            dt.getFullYear() === now.getFullYear() &&
-            dt.getMonth() === now.getMonth() &&
-            dt.getDate() === now.getDate()) {
-          if (r.kcal !== '' && r.kcal != null) totalKcal += Number(r.kcal) || 0;
-          if (r.water !== '' && r.water != null) totalFoodWater += Number(r.water) || 0;
-          if (r.drink !== '' && r.drink != null) totalDrink += Number(r.drink) || 0;
-          if (r.pee_cnt !== '' && r.pee_cnt != null) totalPee += parseInt(r.pee_cnt, 10) || 0;
-          if (r.poop && !String(r.poop).includes('無排便')) totalPoop += 1;
-        }
-      });
-
-      const totalAllWater = totalFoodWater + totalDrink;
-      document.getElementById('summary-text').innerHTML = `
-        <div class="font-bold text-sage-header text-xs sm:text-sm border-b border-[#C6D3BC] pb-1.5">
-          📅 今日 (${todayDateStr}) 統計
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
-          <div>
-            熱量 <strong class="text-sage-header">${Math.round(totalKcal)}</strong> / ${Math.round(currentDER)} kcal
-          </div>
-          <div>
-            排尿 <strong>${totalPee}</strong> 次 ｜ 排便 <strong>${totalPoop}</strong> 次
-          </div>
-        </div>
-        <div class="text-xs sm:text-sm">
-          總攝水 <strong class="text-sage-water">${Math.round(totalAllWater)}</strong> / ${Math.round(currentWaterGoal)} ml
-          <span class="font-normal text-[#4F6358]">(食物 ${Math.round(totalFoodWater)} + 飲水 ${Math.round(totalDrink)})</span>
-        </div>
-      `;
-    }
-
-    // ================= 匯出 CSV =================
-    function exportCSV() {
-      const headers = ['時間 (西元/星期)', '氣溫(°C)', '分類', '食物品項', '熱量(kcal)', '食物水分(ml)', '飲水量(ml)', '排尿次數', '尿塊大小/備註', '排便次數/形狀', '行為與活動備註'];
-      const csvRows = [headers.join(',')];
-
-      const escapeCSV = (v) => {
-        const s = v === null || v === undefined ? '' : String(v);
-        if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-        return s;
+// ===== CSV 匯入 / 匯出 =====
+function exportCsv() {
+  const headers = ["時間 (西元/星期)","氣溫(°C)","分類","食物品項","熱量(kcal)","食物水分(ml)","飲水量(ml)","排尿次數","尿塊大小/備註","排便次數/形狀","行為與活動備註"];
+  const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [headers.map(esc).join(",")];
+  records.forEach(r => lines.push([r.time,r.temp,r.type,r.item,r.kcal,r.water,r.drink,r.pee_cnt,r.pee_size,r.poop,r.note].map(esc).join(",")));
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `圓寶紀錄_${new Date().toISOString().slice(0,10).replace(/-/g,"")}.csv`;
+  a.click();
+}
+function parseCsvLine(line) {
+  const out = []; let cur = "", inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { if (inQ && line[i+1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+    else if (ch === ',' && !inQ) { out.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur); return out;
+}
+function importCsv(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const text = ev.target.result.replace(/^\uFEFF/, "").trim();
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    if (lines.length <= 1) return alert("CSV 檔案沒有資料。");
+    const headers = parseCsvLine(lines[0]);
+    const incoming = lines.slice(1).map((line, idx) => {
+      const cols = parseCsvLine(line), obj = {};
+      headers.forEach((h, i) => obj[h.trim()] = (cols[i] || "").trim());
+      const t = obj["時間 (西元/星期)"] || obj["時間"] || "";
+      const dt = parseRecordDt(t);
+      return {
+        id: `${Date.now()}${idx}`,
+        time: dt ? formatDt(dt) : t,
+        temp: obj["氣溫(°C)"] || "",
+        type: obj["分類"] || "飲食",
+        item: obj["食物品項"] || "",
+        kcal: obj["熱量(kcal)"] || "",
+        water: obj["食物水分(ml)"] || obj["水分(ml)"] || "",
+        drink: obj["飲水量(ml)"] || "",
+        pee_cnt: obj["排尿次數"] || "",
+        pee_size: obj["尿塊大小/備註"] || obj["尿塊大小 / 備註"] || "",
+        poop: obj["排便次數/形狀"] || obj["排便次數 / 形狀"] || "",
+        note: obj["行為與活動備註"] || ""
       };
-
-      records.forEach(r => {
-        csvRows.push([
-          r.time, r.temp, r.type, r.item, r.kcal, r.water, r.drink,
-          r.pee_cnt, r.pee_size, r.poop, r.note
-        ].map(escapeCSV).join(','));
+    }).filter(r => r.time);
+    const merge = confirm(`讀取到 ${incoming.length} 筆。\n按「確定」合併（略過重複）；按「取消」覆蓋全部。`);
+    if (merge) {
+      const keys = new Set(records.map(r => `${r.time}|${r.type}|${r.item}|${r.kcal}|${r.drink}`));
+      incoming.forEach(r => {
+        const k = `${r.time}|${r.type}|${r.item}|${r.kcal}|${r.drink}`;
+        if (!keys.has(k)) { records.push(r); keys.add(k); }
       });
-
-      // UTF-8 BOM 確保 Excel 開啟不亂碼
-      const blob = new Blob(['\uFEFF' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const now = new Date();
-      const dateTag = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-      a.href = url;
-      a.download = `圓寶紀錄_${dateTag}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('已匯出 CSV 檔案');
+    } else {
+      records = incoming;
     }
+    saveLocal(); renderTable();
+    alert("匯入完成！");
+  };
+  reader.readAsText(file, "utf-8");
+  e.target.value = "";
+}
 
-    // ================= 匯入 CSV =================
-    /** 完整 CSV 解析器（支援 UTF-8 BOM、引號包覆、欄位內逗號與換行、跳脫雙引號 ""） */
-    function parseCSVText(text) {
-      const clean = text.replace(/^\uFEFF/, '');
-      const rows = [];
-      let row = [];
-      let field = '';
-      let inQuotes = false;
-
-      for (let i = 0; i < clean.length; i++) {
-        const ch = clean[i];
-        const next = clean[i + 1];
-
-        if (inQuotes) {
-          if (ch === '"' && next === '"') {
-            field += '"';
-            i++;
-          } else if (ch === '"') {
-            inQuotes = false;
-          } else {
-            field += ch;
-          }
-        } else {
-          if (ch === '"') {
-            inQuotes = true;
-          } else if (ch === ',') {
-            row.push(field);
-            field = '';
-          } else if (ch === '\r' && next === '\n') {
-            row.push(field);
-            if (row.some(cell => cell.trim() !== '')) rows.push(row);
-            row = [];
-            field = '';
-            i++;
-          } else if (ch === '\n' || ch === '\r') {
-            row.push(field);
-            if (row.some(cell => cell.trim() !== '')) rows.push(row);
-            row = [];
-            field = '';
-          } else {
-            field += ch;
-          }
-        }
-      }
-
-      if (field !== '' || row.length > 0) {
-        row.push(field);
-        if (row.some(cell => cell.trim() !== '')) rows.push(row);
-      }
-
-      return rows;
-    }
-
-    /** 產生防重複比對鍵值 */
-    function getRecordSignature(r) {
-      return [
-        String(r.time ?? '').trim(),
-        String(r.type ?? '').trim(),
-        String(r.item ?? '').trim(),
-        String(r.kcal ?? '').trim(),
-        String(r.pee_cnt ?? '').trim(),
-        String(r.poop ?? '').trim(),
-        String(r.note ?? '').trim()
-      ].join('||');
-    }
-
-    /** 依標題列自動對應新舊版 CSV 欄位 */
-    function parseCsvFileToRecords(csvText) {
-      const rows = parseCSVText(csvText);
-      if (rows.length < 2) return [];
-
-      const header = rows[0].map(h => h.replace(/\s+/g, '').trim());
-      const findIdx = (candidates) => {
-        for (const c of candidates) {
-          const idx = header.findIndex(h => h === c || h.includes(c));
-          if (idx !== -1) return idx;
-        }
-        return -1;
-      };
-
-      const colMap = {
-        time: findIdx(['時間(西元/星期)', '時間', '日期']),
-        temp: findIdx(['氣溫(°C)', '氣溫']),
-        type: findIdx(['分類', '類別']),
-        item: findIdx(['食物品項', '品項']),
-        kcal: findIdx(['熱量(kcal)', '熱量']),
-        water: findIdx(['食物水分(ml)', '水分(ml)', '水分']),
-        drink: findIdx(['飲水量(ml)', '額外飲水量', '飲水']),
-        pee_cnt: findIdx(['排尿次數']),
-        pee_size: findIdx(['尿塊大小/備註', '尿塊大小']),
-        poop: findIdx(['排便次數/形狀', '排便']),
-        note: findIdx(['行為與活動備註', '補充說明', '備註']),
-      };
-
-      const getVal = (rowArr, idx) => (idx >= 0 && idx < rowArr.length ? rowArr[idx].trim() : '');
-      const toNumOrEmpty = (str) => {
-        if (str === '') return '';
-        const n = Number(str);
-        return isNaN(n) ? '' : n;
-      };
-
-      const imported = [];
-      for (let i = 1; i < rows.length; i++) {
-        const r = rows[i];
-        const rawTime = getVal(r, colMap.time);
-        const rawType = getVal(r, colMap.type);
-        if (!rawTime && !rawType) continue;
-
-        const dt = parseRecordDT(rawTime);
-        const formattedTime = dt ? formatDT(dt) : rawTime;
-
-        const type = rawType || (getVal(r, colMap.pee_cnt) !== '' || getVal(r, colMap.poop) !== '' ? '排泄' : '飲食');
-        const peeRaw = getVal(r, colMap.pee_cnt);
-        const peeParsed = peeRaw === '' ? '' : parseInt(peeRaw, 10);
-
-        imported.push({
-          id: `${Date.now()}_${i}_${Math.floor(Math.random() * 10000)}`,
-          time: formattedTime,
-          temp: getVal(r, colMap.temp),
-          type: type,
-          item: getVal(r, colMap.item),
-          kcal: toNumOrEmpty(getVal(r, colMap.kcal)),
-          water: toNumOrEmpty(getVal(r, colMap.water)),
-          drink: toNumOrEmpty(getVal(r, colMap.drink)),
-          pee_cnt: isNaN(peeParsed) ? '' : peeParsed,
-          pee_size: getVal(r, colMap.pee_size),
-          poop: getVal(r, colMap.poop),
-          note: getVal(r, colMap.note),
-        });
-      }
-
-      return imported;
-    }
-
-    // ================= Gemini 照片辨識營養標示 =================
-    function updateOcrPreview() {
-      const k100 = parseFloat(document.getElementById('ocr-kcal-100g').value) || 0;
-      const moist = parseFloat(document.getElementById('ocr-moisture').value) || 0;
-      const eatG = parseFloat(document.getElementById('ocr-eat-g').value) || 0;
-      const k = k100 * (eatG / 100);
-      const w = eatG * (moist / 100);
-      document.getElementById('ocr-preview').textContent = `換算本次攝取：熱量 ${k.toFixed(1)} kcal ｜ 食物水分 ${w.toFixed(1)} ml`;
-    }
-
-    async function callGeminiVision(base64Data, mimeType) {
-      const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-      const prompt = `請辨識這張貓咪罐頭或食物背面的營養標示照片，並以 JSON 格式回傳以下欄位：
-- kcal_100g: 每 100g 熱量(代謝能, kcal)，若找不到請給 null
-- moisture: 含水量 (%)，若找不到請給 null
-- weight_g:包裝淨重/內容量 (g)，若找不到請給 null
-- summary: 簡短摘錄照片中辨識到的關鍵文字（繁體中文）`;
-
-      const payload = {
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { text: prompt },
-              {
-                inlineData: {
-                  mimeType: mimeType || "image/jpeg",
-                  data: base64Data
-                }
-              }
-            ]
-          }
-        ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              kcal_100g: { type: "NUMBER", nullable: true },
-              moisture: { type: "NUMBER", nullable: true },
-              weight_g: { type: "NUMBER", nullable: true },
-              summary: { type: "STRING" }
-            }
-          }
-        }
-      };
-
-      // 指數退避重試機制
-      let delay = 1000;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!text) throw new Error('模型未回傳有效結果');
-          return JSON.parse(text);
-        }
-        if (res.status === 429 && attempt < 2) {
-          await new Promise(r => setTimeout(r, delay));
-          delay *= 2;
-          continue;
-        }
-        throw new Error(`辨識請求失敗 (HTTP ${res.status})`);
-      }
-    }
-
-    function openOcrModalWithFile(file) {
-      const modal = document.getElementById('ocr-modal');
-      const loading = document.getElementById('ocr-loading');
-      const resultBox = document.getElementById('ocr-result');
-      const errBox = document.getElementById('ocr-error');
-
-      modal.classList.remove('hidden');
-      loading.classList.remove('hidden');
-      resultBox.classList.add('hidden');
-      errBox.classList.add('hidden');
-
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const dataUrl = e.target.result;
-          const base64Data = dataUrl.split(',')[1];
-          const parsed = await callGeminiVision(base64Data, file.type);
-
-          const defaultKcal = parseFloat(document.getElementById('inp-kcal-100g').value) || 103;
-          const defaultMoist = parseFloat(document.getElementById('inp-moisture').value) || 76.5;
-          const defaultW = parseFloat(document.getElementById('inp-can-weight').value) || 40;
-
-          document.getElementById('ocr-kcal-100g').value = parsed.kcal_100g ?? defaultKcal;
-          document.getElementById('ocr-moisture').value = parsed.moisture ?? defaultMoist;
-          document.getElementById('ocr-eat-g').value = parsed.weight_g ?? defaultW;
-          document.getElementById('ocr-raw-text').textContent = parsed.summary || '（無額外文字摘要）';
-          updateOcrPreview();
-
-          loading.classList.add('hidden');
-          resultBox.classList.remove('hidden');
-        } catch (err) {
-          loading.classList.add('hidden');
-          errBox.classList.remove('hidden');
-          document.getElementById('ocr-error-msg').textContent = `照片辨識失敗：${err.message || '請確認網路連線或稍後再試。'}`;
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-
-    // ================= 初始化事件綁定 =================
-    function init() {
-      loadAllData();
-      document.getElementById('inp-record-time').value = formatDT(new Date());
-
-      // 即時計算連動
-      ['inp-weight', 'sel-type', 'sel-neutered', 'inp-kcal-100g', 'inp-moisture', 'inp-can-weight'].forEach(id => {
-        document.getElementById(id).addEventListener('input', updateCalculations);
-        document.getElementById(id).addEventListener('change', updateCalculations);
-      });
-
-      // 貓咪照片上傳與移除
-      const catPhotoInput = document.getElementById('inp-cat-photo');
-      document.getElementById('cat-photo-wrapper').addEventListener('click', () => catPhotoInput.click());
-      document.getElementById('btn-upload-cat-photo').addEventListener('click', () => catPhotoInput.click());
-      catPhotoInput.addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (file) handleCatPhotoSelect(file);
-        e.target.value = '';
-      });
-      document.getElementById('btn-remove-cat-photo').addEventListener('click', () => {
-        try {
-          localStorage.removeItem(STORAGE_KEY_CAT_PHOTO);
-        } catch {
-          // 忽略
-        }
-        renderCatPhoto('');
-        showToast('已移除圓寶照片');
-      });
-
-      // 時間欄位「現在」按鈕
-      document.getElementById('btn-now').addEventListener('click', () => {
-        document.getElementById('inp-record-time').value = formatDT(new Date());
-      });
-
-      // 分頁切換
-      document.getElementById('tab-btn-food').addEventListener('click', () => switchTab('food'));
-      document.getElementById('tab-btn-potty').addEventListener('click', () => switchTab('potty'));
-
-      // 飲食按鈕
-      document.getElementById('btn-fill-can').addEventListener('click', fillSingleCan);
-      document.getElementById('btn-food-submit').addEventListener('click', addOrUpdateFoodRecord);
-      document.getElementById('btn-food-cancel').addEventListener('click', cancelEdit);
-
-      // 排泄按鈕
-      document.getElementById('btn-pee-plus').addEventListener('click', () => {
-        const el = document.getElementById('inp-pee-count');
-        el.value = (parseInt(el.value, 10) || 0) + 1;
-      });
-      document.getElementById('btn-potty-submit').addEventListener('click', addOrUpdatePottyRecord);
-      document.getElementById('btn-potty-cancel').addEventListener('click', cancelEdit);
-
-      // 工具列按鈕
-      document.getElementById('btn-edit-selected').addEventListener('click', () => {
-        if (!selectedId) {
-          showToast('請先在下方表格點選一筆紀錄');
-          return;
-        }
-        startEdit(selectedId);
-      });
-
-      const delModal = document.getElementById('delete-modal');
-      document.getElementById('btn-delete-selected').addEventListener('click', () => {
-        if (!selectedId) {
-          showToast('請先在下方表格點選一筆要刪除的紀錄');
-          return;
-        }
-        delModal.classList.remove('hidden');
-      });
-      document.getElementById('btn-del-cancel').addEventListener('click', () => delModal.classList.add('hidden'));
-      document.getElementById('btn-del-confirm').addEventListener('click', () => {
-        if (editingId === selectedId) cancelEdit();
-        records = records.filter(r => r.id !== selectedId);
-        selectedId = null;
-        saveRecords();
-        renderTable();
-        delModal.classList.add('hidden');
-        showToast('已刪除該筆紀錄');
-      });
-
-      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
-
-      // 匯入 CSV 事件
-      const importInput = document.getElementById('inp-import-csv');
-      const importModal = document.getElementById('import-modal');
-      document.getElementById('btn-import-csv').addEventListener('click', () => importInput.click());
-      importInput.addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          try {
-            const text = String(ev.target?.result || '');
-            const parsed = parseCsvFileToRecords(text);
-            if (parsed.length === 0) {
-              showToast('⚠️ CSV 檔案中沒有可匯入的有效紀錄');
-              return;
-            }
-            pendingImportRecords = parsed;
-            document.getElementById('import-modal-desc').textContent =
-              `已從「${file.name}」成功解析 ${parsed.length} 筆紀錄，請選擇匯入方式：`;
-            importModal.classList.remove('hidden');
-          } catch {
-            showToast('⚠️ 讀取或解析 CSV 失敗，請確認檔案格式');
-          }
-        };
-        reader.readAsText(file, 'utf-8');
-        e.target.value = '';
-      });
-
-      document.getElementById('btn-import-cancel').addEventListener('click', () => {
-        pendingImportRecords = [];
-        importModal.classList.add('hidden');
-      });
-
-      document.getElementById('btn-import-merge').addEventListener('click', () => {
-        const existingSigs = new Set(records.map(getRecordSignature));
-        let added = 0;
-        let skipped = 0;
-
-        pendingImportRecords.forEach(rec => {
-          const sig = getRecordSignature(rec);
-          if (existingSigs.has(sig)) {
-            skipped++;
-          } else {
-            existingSigs.add(sig);
-            records.push(rec);
-            added++;
-          }
-        });
-
-        pendingImportRecords = [];
-        importModal.classList.add('hidden');
-        saveRecords();
-        renderTable();
-        showToast(`成功匯入 ${added} 筆紀錄（略過 ${skipped} 筆重複）`);
-      });
-
-      document.getElementById('btn-import-replace').addEventListener('click', () => {
-        if (editingId) cancelEdit();
-        selectedId = null;
-        records = [...pendingImportRecords];
-        const total = records.length;
-        pendingImportRecords = [];
-        importModal.classList.add('hidden');
-        saveRecords();
-        renderTable();
-        showToast(`已覆蓋現有資料，共匯入 ${total} 筆紀錄`);
-      });
-
-      // 照片辨識事件
-      const photoInput = document.getElementById('inp-photo-file');
-      document.getElementById('btn-ocr-photo').addEventListener('click', () => photoInput.click());
-      photoInput.addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (file) openOcrModalWithFile(file);
-        e.target.value = '';
-      });
-
-      ['ocr-kcal-100g', 'ocr-moisture', 'ocr-eat-g'].forEach(id => {
-        document.getElementById(id).addEventListener('input', updateOcrPreview);
-      });
-
-      const closeOcr = () => document.getElementById('ocr-modal').classList.add('hidden');
-      document.getElementById('btn-ocr-close').addEventListener('click', closeOcr);
-      document.getElementById('btn-ocr-cancel').addEventListener('click', closeOcr);
-      document.getElementById('btn-ocr-err-close').addEventListener('click', closeOcr);
-
-      document.getElementById('btn-ocr-apply').addEventListener('click', () => {
-        const k100 = parseFloat(document.getElementById('ocr-kcal-100g').value) || 0;
-        const moist = parseFloat(document.getElementById('ocr-moisture').value) || 0;
-        const eatG = parseFloat(document.getElementById('ocr-eat-g').value) || 0;
-        document.getElementById('inp-food-kcal').value = (k100 * (eatG / 100)).toFixed(1);
-        document.getElementById('inp-food-water').value = (eatG * (moist / 100)).toFixed(1);
-        document.getElementById('inp-food-note').value = `依照片辨識 (${Math.round(eatG)}g, ${k100.toFixed(1)}kcal/100g)`;
-        closeOcr();
-        showToast('已套用照片辨識數值至表單');
-      });
-
-      updateCalculations();
-      renderTable();
-    }
-
-    window.addEventListener('DOMContentLoaded', init);
-  </script>
+resetTimeNow();
+loadAvatar();
+updateCalc();
+renderTable();
+</script>
 </body>
 </html>
