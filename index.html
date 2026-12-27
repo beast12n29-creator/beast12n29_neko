@@ -27,6 +27,7 @@
       border: none; border-radius: 6px; padding: 6px 10px; font-size: 13px;
       cursor: pointer; font-weight: 600;
     }
+    .btn-sync-notes { background: #F2F0EA; color: #2C3E35; }
     .btn-sync-cfg { background: #E8F1F5; color: #1E4258; }
     .btn-sync-pull { background: #fff; color: #1E4258; }
     .btn-sync-push { background: #5B9BD5; color: #fff; }
@@ -86,13 +87,27 @@
     td { padding: 7px 6px; border-bottom: 1px solid #ECEFE8; text-align: center; }
     tr:hover { background: #F7FAF2; cursor: pointer; }
     tr.selected { background: #D8E4D0 !important; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal-box {
+      background: #fff; border-radius: 12px; max-width: 540px; width: 100%; max-height: 80vh;
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 28px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      background: var(--header); color: #fff; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-body { padding: 14px 16px; overflow-y: auto; font-size: 13px; line-height: 1.65; color: var(--text); }
   </style>
 </head>
 <body>
   <header>
     <h1>🐾 圓寶｜貓咪熱量計算與每日飲食／排泄紀錄</h1>
     <div class="sync-bar">
+      <button class="btn btn-sync-notes" onclick="openReleaseNotes()">📋 版本紀錄</button>
       <button class="btn btn-sync-cfg" onclick="setSyncUrl()">⚙️ 設定同步網址</button>
       <button class="btn btn-sync-pull" onclick="pullFromCloud()">⬇️ 從雲端下載</button>
       <button class="btn btn-sync-push" onclick="pushToCloud()">⬆️ 上傳至雲端</button>
@@ -225,6 +240,40 @@
     </div>
   </div>
 
+  <!-- 版本紀錄彈窗 -->
+  <div id="releaseModal" class="modal-overlay hidden" onclick="if(event.target===this) closeReleaseNotes()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>📋 版本紀錄（Release Notes）</strong>
+        <button onclick="closeReleaseNotes()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0;"><b>【v2.3】2026-12-28 — 體重與基本資料雲端同步</b><br>
+        • Apps Script Config 分頁新增 weight、catType、neutered 讀寫<br>
+        • 上傳／下載同步更新體重、貓咪類型、結紮狀態並重算 DER 與飲水量<br>
+        • Python 寫入 yuanbao_config.json；HTML 寫入 localStorage</p>
+
+        <p><b>【v2.2】2026-12-28 — 左上角貓咪照片（圓寶頭像）同步</b><br>
+        • Apps Script 新增 Config 分頁儲存壓縮後的頭像 Base64<br>
+        • 頭像自動縮放至 160×160 px（JPEG），符合試算表儲存格上限<br>
+        • 兩端上傳／下載同步更新或移除左上角照片</p>
+
+        <p><b>【v2.1】2026-12-27 — 跨裝置雲端同步與 CSV 匯入</b><br>
+        • 新增設定同步網址、從雲端下載、上傳至雲端按鈕<br>
+        • 兩端皆支援匯入 CSV（合併／覆蓋）與匯出 CSV（UTF-8 BOM）</p>
+
+        <p><b>【v2.0】2026-12-27 — 排泄下拉選單、編輯功能與時間格式升級</b><br>
+        • 時間格式統一為 YYYY/MM/DD (星期) HH:MM，新增氣溫 (°C) 欄位<br>
+        • 支援選取後「編輯選取」或雙擊表格列直接修改<br>
+        • 尿塊大小與排便狀態改為下拉選單；新增額外飲水量 (ml)</p>
+
+        <p style="margin-bottom:0;"><b>【v1.0】初始版本 — 核心計算與 OCR 辨識</b><br>
+        • 依體重、類型、結紮狀態自動計算 RER/DER 與建議總攝水量<br>
+        • Python 版整合 RapidOCR 離線辨識罐頭背面營養標示照片</p>
+      </div>
+    </div>
+  </div>
+
 <script>
 const WEEKDAYS = ["日","一","二","三","四","五","六"];
 const STORAGE_KEY = "yuanbao_records_v2";
@@ -236,6 +285,9 @@ let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 let selectedId = null;
 let editingId = null;
 let dailyDer = 170, dailyWaterGoal = 200;
+
+function openReleaseNotes() { document.getElementById("releaseModal").classList.remove("hidden"); }
+function closeReleaseNotes() { document.getElementById("releaseModal").classList.add("hidden"); }
 
 function loadProfile() {
   const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
