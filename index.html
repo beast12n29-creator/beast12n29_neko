@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🐾 圓寶｜貓咪熱量計算與每日飲食／排泄紀錄</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sageBg: '#F3F6EC',
+            sageHeader: '#3A5452',
+            sageAccent: '#5F7A61',
+            sageText: '#2C3E35',
+            sageSoft: '#EAF0E2',
+            sageSummary: '#E6EDE0',
+            sageBar: '#F2F0EA',
+            sageSub: '#F8F9F4',
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F3F6EC;
+      color: #2C3E35;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+    /* Custom scrollbar for table */
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F3F6EC;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #C5D1BE;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #9DB094;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header Bar -->
+  <header class="bg-sageHeader text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+      <h1 class="text-lg sm:text-xl font-bold tracking-wide flex items-center gap-2">
+        <span>🐾</span>
+        <span>圓寶｜貓咪熱量計算與每日飲食／排泄紀錄</span>
+      </h1>
+      <span id="save-status" class="hidden sm:inline-flex items-center text-xs bg-white/15 px-2.5 py-1 rounded-full">
+        已自動儲存至瀏覽器
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 space-y-4">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 bg-sageHeader text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+      <span id="toast-icon">✅</span>
+      <span id="toast-msg"></span>
+    </div>
+
+    <!-- Top Two-Column Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Left Card: 1. 基本資料 -->
+      <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-[#DDE5D7] overflow-hidden">
+        <div class="px-5 py-3 border-b border-[#EAF0E2] bg-[#FAFBF7] flex items-center justify-between">
+          <h2 class="font-bold text-sageText text-base">1. 基本資料</h2>
+          <span class="text-xs text-[#6B7E70]">即時換算</span>
+        </div>
+        <div class="p-5 space-y-4">
+          <!-- Weight -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+            <label for="input-weight" class="text-sm font-medium text-sageText">體重 (公斤)</label>
+            <input id="input-weight" type="number" step="0.1" min="0.1" value="4.0"
+              class="w-full sm:w-44 px-3 py-2 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40 bg-white" />
+          </div>
+
+          <!-- Cat Type -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+            <label for="input-type" class="text-sm font-medium text-sageText">貓咪類型</label>
+            <select id="input-type"
+              class="w-full sm:w-44 px-3 py-2 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40 bg-white">
+              <option value="成貓(室內/低活動量)">成貓(室內/低活動量)</option>
+              <option value="成貓(一般活動量)">成貓(一般活動量)</option>
+              <option value="減重中成貓">減重中成貓</option>
+              <option value="幼貓/成長期">幼貓/成長期</option>
+            </select>
+          </div>
+
+          <!-- Neutered -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+            <label for="input-neutered" class="text-sm font-medium text-sageText">有無結紮</label>
+            <select id="input-neutered"
+              class="w-full sm:w-44 px-3 py-2 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40 bg-white">
+              <option value="已結紮">已結紮</option>
+              <option value="未結紮">未結紮</option>
+            </select>
+          </div>
+
+          <!-- Real-time Calculation Box -->
+          <div class="bg-sageSoft rounded-xl p-4 border border-[#D4E0CB] space-y-2 text-sm leading-relaxed">
+            <div class="flex flex-wrap justify-between gap-x-4 gap-y-1">
+              <span>每日所需代謝能 (DER)：<strong id="calc-der" class="text-sageHeader text-base">198</strong> kcal</span>
+              <span>建議總攝水量：<strong id="calc-water-goal" class="text-sageHeader text-base">200</strong> ml</span>
+            </div>
+            <div class="border-t border-[#D4E0CB] pt-2 text-[#3A4E43]">
+              <p>若全吃此主食需：<strong id="calc-food-g">192</strong> g（約 <strong id="calc-cans">4.8</strong> 罐/包）</p>
+              <p class="mt-1">
+                主食含水量：<strong id="calc-food-water">147</strong> ml
+                <span class="mx-2 text-[#9AA893]">|</span>
+                需額外補水：<strong id="calc-extra-water" class="text-[#B85D3B]">53</strong> ml
+              </p>
+            </div>
+            <p class="text-[11px] text-[#66786A] pt-1">
+              * RER = 70 × 體重<sup>0.75</sup>；主食計算會與右側「主食營養標示」即時連動。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Card: 2. 新增紀錄 -->
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-[#DDE5D7] overflow-hidden">
+        <div class="px-5 py-3 border-b border-[#EAF0E2] bg-[#FAFBF7] flex items-center justify-between">
+          <h2 class="font-bold text-sageText text-base">2. 新增紀錄</h2>
+          <span class="text-xs text-[#6B7E70]">可手動修改日期以補登</span>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-4">
+          <!-- Shared Date/Time & Temperature Bar -->
+          <div class="bg-sageBar rounded-xl p-3 border border-[#E0DDD4] flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label for="input-time" class="text-xs sm:text-sm font-bold text-sageText whitespace-nowrap">日期 / 時間:</label>
+              <input id="input-time" type="text" placeholder="MM/DD HH:MM"
+                class="w-32 px-2.5 py-1.5 rounded-lg border border-[#D4CFC2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+              <button id="btn-now" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-white border border-[#D4CFC2] text-xs font-medium text-sageText hover:bg-[#FAFBF7] active:scale-95 transition">
+                現在
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2 ml-auto sm:ml-2">
+              <label for="input-temp" class="text-xs sm:text-sm font-bold text-sageText whitespace-nowrap">氣溫 (°C):</label>
+              <input id="input-temp" type="number" step="0.5" placeholder="選填"
+                class="w-20 px-2.5 py-1.5 rounded-lg border border-[#D4CFC2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="flex border-b border-[#DDE5D7] gap-1" role="tablist">
+            <button id="tab-btn-food" type="button" role="tab" aria-selected="true"
+              class="tab-btn flex-1 sm:flex-none px-4 py-2.5 text-sm font-bold rounded-t-xl border-t border-l border-r border-[#DDE5D7] bg-white text-sageHeader -mb-px transition">
+              🍽️ 飲食 / 飲水紀錄
+            </button>
+            <button id="tab-btn-potty" type="button" role="tab" aria-selected="false"
+              class="tab-btn flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium rounded-t-xl border-t border-l border-r border-transparent bg-[#F0F4EB] text-[#5C6E62] hover:text-sageHeader transition">
+              🚽 排尿 / 排便與行為
+            </button>
+          </div>
+
+          <!-- Tab A: Food / Water -->
+          <div id="tab-panel-food" class="space-y-4">
+            <!-- Sub-panel: 主食營養標示 -->
+            <div class="bg-sageSub rounded-xl p-3.5 border border-[#DCE4D5]">
+              <h3 class="text-xs font-bold text-sageHeader mb-2.5 flex items-center gap-1.5">
+                <span>📋</span> 主食營養標示
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="input-kcal-100g" class="block text-xs text-sageText mb-1">主食熱量(代謝能) 每100g*</label>
+                  <input id="input-kcal-100g" type="number" step="0.1" min="0" value="103.0"
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-[#CFD9C8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+                </div>
+                <div>
+                  <label for="input-moisture" class="block text-xs text-sageText mb-1">主食含水量 %*</label>
+                  <input id="input-moisture" type="number" step="0.1" min="0" max="100" value="76.5"
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-[#CFD9C8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+                </div>
+                <div>
+                  <label for="input-can-weight" class="block text-xs text-sageText mb-1">每罐/個/包 的重量(g)</label>
+                  <input id="input-can-weight" type="number" step="0.1" min="0" value="40.0"
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-[#CFD9C8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Food Inputs & Photo AI Button -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-7 space-y-2.5">
+                <div class="flex items-center gap-2">
+                  <label for="food-name" class="w-24 text-xs sm:text-sm font-medium text-sageText shrink-0">食物品項</label>
+                  <input id="food-name" type="text" value="主食罐/乾糧"
+                    class="flex-1 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+                </div>
+                <div class="flex items-center gap-2">
+                  <label for="food-kcal" class="w-24 text-xs sm:text-sm font-medium text-sageText shrink-0">熱量 (kcal)</label>
+                  <input id="food-kcal" type="number" step="0.1" value="0.0"
+                    class="flex-1 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+                </div>
+                <div class="flex items-center gap-2">
+                  <label for="food-water" class="w-24 text-xs sm:text-sm font-medium text-sageText shrink-0">水分 (ml/g)</label>
+                  <input id="food-water" type="number" step="0.1" value="0.0"
+                    class="flex-1 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+                </div>
+                <div class="flex items-center gap-2">
+                  <label for="food-note" class="w-24 text-xs sm:text-sm font-medium text-sageText shrink-0">補充說明</label>
+                  <input id="food-note" type="text" placeholder="例如：加了20ml溫水"
+                    class="flex-1 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+                </div>
+              </div>
+
+              <!-- Prominent AI Photo Button -->
+              <div class="sm:col-span-5 flex flex-col justify-center">
+                <input id="food-photo-input" type="file" accept="image/*" class="hidden" />
+                <button id="btn-scan-photo" type="button"
+                  class="w-full h-full min-h-[112px] flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-sageBar hover:bg-[#E7E3D8] border-2 border-dashed border-[#C7C1B2] text-sageText transition active:scale-[0.98] shadow-sm">
+                  <span class="text-2xl">📷</span>
+                  <span class="text-sm font-bold text-center leading-snug">罐頭/食物背面照片<br/>判斷卡路里</span>
+                  <span class="text-[11px] text-[#6A6558]">AI 自動辨識熱量與含水量</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button id="btn-fill-can" type="button"
+                class="px-4 py-2 rounded-xl bg-[#E0E8D5] hover:bg-[#D2DEC3] text-sageText text-sm font-medium transition active:scale-95">
+                帶入單罐主食資訊
+              </button>
+              <button id="btn-add-food" type="button"
+                class="px-5 py-2 rounded-xl bg-sageAccent hover:bg-[#4F6851] text-white text-sm font-bold shadow-sm transition active:scale-95">
+                ＋ 新增飲食紀錄
+              </button>
+            </div>
+          </div>
+
+          <!-- Tab B: Potty & Behavior -->
+          <div id="tab-panel-potty" class="hidden space-y-3">
+            <div class="flex items-center gap-3">
+              <label for="potty-pee-count" class="w-28 text-sm font-medium text-sageText shrink-0">排尿次數</label>
+              <div class="flex items-center gap-2">
+                <input id="potty-pee-count" type="number" min="0" value="1"
+                  class="w-20 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+                <button id="btn-pee-plus" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-[#E0E8D5] hover:bg-[#D2DEC3] text-sageText text-sm font-bold transition active:scale-95">
+                  +1
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <label for="potty-pee-size" class="w-28 text-sm font-medium text-sageText shrink-0">尿塊大小 / 備註</label>
+              <input id="potty-pee-size" list="pee-size-list" value="正常(拳頭/雞蛋大小)"
+                class="flex-1 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+              <datalist id="pee-size-list">
+                <option value="正常(拳頭/雞蛋大小)"></option>
+                <option value="偏小"></option>
+                <option value="偏大"></option>
+                <option value="未觀察到"></option>
+              </datalist>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <label for="potty-poop" class="w-28 text-sm font-medium text-sageText shrink-0">排便次數 / 形狀</label>
+              <input id="potty-poop" list="poop-list" value="無排便"
+                class="flex-1 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+              <datalist id="poop-list">
+                <option value="無排便"></option>
+                <option value="1次/成形條狀"></option>
+                <option value="1次/偏軟便"></option>
+                <option value="1次/偏乾硬"></option>
+                <option value="腹瀉/水便"></option>
+              </datalist>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <label for="potty-note" class="w-28 text-sm font-medium text-sageText shrink-0">行為與活動備註</label>
+              <input id="potty-note" type="text" placeholder="例如：精神很好、晚上跑酷"
+                class="flex-1 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+            </div>
+
+            <div class="pt-2">
+              <button id="btn-add-potty" type="button"
+                class="px-5 py-2.5 rounded-xl bg-sageHeader hover:bg-[#2F4543] text-white text-sm font-bold shadow-sm transition active:scale-95">
+                ＋ 新增排泄／行為紀錄
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Today's Summary Bar -->
+    <section class="bg-sageSummary rounded-2xl border border-[#D4DEC9] px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+      <div id="summary-text" class="text-sm sm:text-base font-bold text-sageText leading-relaxed">
+        📅 今日 (12/27) 統計： 熱量 0 / 198 kcal ｜ 水分 0 / 200 ml ｜ 排尿 0 次 ｜ 排便 0 次
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-export-csv" type="button"
+          class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#FAFBF7] border border-[#C7D3BF] text-sageText text-xs sm:text-sm font-medium shadow-sm transition active:scale-95">
+          匯出 CSV
+        </button>
+        <button id="btn-clear-all" type="button"
+          class="px-3.5 py-1.5 rounded-xl bg-[#F7E3E3] hover:bg-[#F0D3D3] text-[#8B2626] text-xs sm:text-sm font-medium transition active:scale-95">
+          清空全部紀錄
+        </button>
+      </div>
+    </section>
+
+    <!-- Data Table -->
+    <section class="bg-white rounded-2xl shadow-sm border border-[#DDE5D7] overflow-hidden">
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-sm text-left border-collapse min-w-[900px]">
+          <thead>
+            <tr class="bg-sageHeader text-white text-xs sm:text-sm">
+              <th class="py-3 px-3 font-semibold text-center whitespace-nowrap">時間</th>
+              <th class="py-3 px-2 font-semibold text-center whitespace-nowrap">氣溫(°C)</th>
+              <th class="py-3 px-2 font-semibold text-center whitespace-nowrap">分類</th>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap">食物品項</th>
+              <th class="py-3 px-2 font-semibold text-center whitespace-nowrap">熱量(kcal)</th>
+              <th class="py-3 px-2 font-semibold text-center whitespace-nowrap">水分(ml)</th>
+              <th class="py-3 px-2 font-semibold text-center whitespace-nowrap">排尿次數</th>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap">尿塊大小 / 備註</th>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap">排便次數 / 形狀</th>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap">行為與活動備註</th>
+              <th class="py-3 px-3 font-semibold text-center whitespace-nowrap">操作</th>
+            </tr>
+          </thead>
+          <tbody id="records-tbody" class="divide-y divide-[#EAF0E2]">
+            <!-- Rows injected via JS -->
+          </tbody>
+        </table>
+      </div>
+      <div id="empty-state" class="hidden py-12 text-center text-[#788A7D] text-sm">
+        目前尚無紀錄，從上方表單新增第一筆飲食或排泄紀錄吧 🐾
+      </div>
+    </section>
+  </main>
+
+  <!-- Loading Overlay for AI Vision -->
+  <div id="loading-overlay" class="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 max-w-xs w-full text-center shadow-xl space-y-3">
+      <div class="w-10 h-10 border-4 border-sageSoft border-t-sageAccent rounded-full animate-spin mx-auto"></div>
+      <p class="font-bold text-sageText text-sm">正在分析罐頭／食物背面照片…</p>
+      <p class="text-xs text-[#6B7E70]">辨識每 100g 熱量、含水量與淨重</p>
+    </div>
+  </div>
+
+  <!-- OCR Confirmation Modal -->
+  <div id="ocr-modal" class="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-[#DDE5D7]">
+      <div class="bg-sageHeader text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-bold text-base">✅ 確認照片辨識結果</h3>
+        <button id="btn-close-ocr" type="button" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-1 gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <label for="ocr-kcal-100g" class="text-sm font-medium text-sageText">每100g 熱量 (kcal)</label>
+            <input id="ocr-kcal-100g" type="number" step="0.1"
+              class="w-28 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm text-right focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <label for="ocr-moisture" class="text-sm font-medium text-sageText">含水量 (%)</label>
+            <input id="ocr-moisture" type="number" step="0.1"
+              class="w-28 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm text-right focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <label for="ocr-weight" class="text-sm font-medium text-sageText block">本次餵食重量 (g)</label>
+              <span class="text-[11px] text-[#6B7E70]">可依實際餵食量微調（如半罐）</span>
+            </div>
+            <input id="ocr-weight" type="number" step="0.1"
+              class="w-28 px-3 py-1.5 rounded-lg border border-[#CFD9C8] text-sm text-right focus:outline-none focus:ring-2 focus:ring-sageAccent/40" />
+          </div>
+        </div>
+
+        <!-- Live Preview Box -->
+        <div class="bg-sageSoft rounded-xl p-3.5 text-center border border-[#D4E0CB]">
+          <p class="text-xs text-[#5C6E62] mb-1">換算本次攝取</p>
+          <p class="font-bold text-sageHeader text-base">
+            熱量 <span id="ocr-preview-kcal">0.0</span> kcal
+            <span class="mx-2 text-[#9AA893]">|</span>
+            水分 <span id="ocr-preview-water">0.0</span> ml
+          </p>
+        </div>
+
+        <div id="ocr-raw-wrap" class="space-y-1">
+          <p class="text-xs text-[#6B7E70]">AI 辨識說明／備註：</p>
+          <p id="ocr-raw-note" class="text-xs bg-[#F8F9F4] p-2.5 rounded-lg border border-[#E5ECE0] text-[#4A5D52] max-h-24 overflow-y-auto"></p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="btn-cancel-ocr" type="button"
+            class="px-4 py-2 rounded-xl bg-[#EAECE6] hover:bg-[#DDE0D8] text-sageText text-sm font-medium transition">
+            取消
+          </button>
+          <button id="btn-apply-ocr" type="button"
+            class="px-5 py-2 rounded-xl bg-sageAccent hover:bg-[#4F6851] text-white text-sm font-bold shadow-sm transition">
+            套用至飲食欄位
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (No alert/confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-[#DDE5D7] space-y-4">
+      <h3 id="confirm-title" class="font-bold text-sageText text-base">確認操作</h3>
+      <p id="confirm-desc" class="text-sm text-[#4A5D52]"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button" class="px-4 py-1.5 rounded-xl bg-[#EAECE6] text-sm font-medium text-sageText">取消</button>
+        <button id="btn-confirm-ok" type="button" class="px-4 py-1.5 rounded-xl bg-[#C04747] hover:bg-[#A63A3A] text-white text-sm font-bold">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= State & Storage Keys =================
+    const STORAGE_RECORDS_KEY = 'yuanbao_records_v1';
+    const STORAGE_PROFILE_KEY = 'yuanbao_profile_v1';
+
+    let records = [];
+    let currentDer = 198;
+    let currentWaterGoal = 200;
+    let confirmCallback = null;
+
+    // ================= DOM References =================
+    const elWeight = document.getElementById('input-weight');
+    const elType = document.getElementById('input-type');
+    const elNeutered = document.getElementById('input-neutered');
+    const elKcal100g = document.getElementById('input-kcal-100g');
+    const elMoisture = document.getElementById('input-moisture');
+    const elCanWeight = document.getElementById('input-can-weight');
+
+    const elTime = document.getElementById('input-time');
+    const elTemp = document.getElementById('input-temp');
+
+    const elFoodName = document.getElementById('food-name');
+    const elFoodKcal = document.getElementById('food-kcal');
+    const elFoodWater = document.getElementById('food-water');
+    const elFoodNote = document.getElementById('food-note');
+
+    const elPeeCount = document.getElementById('potty-pee-count');
+    const elPeeSize = document.getElementById('potty-pee-size');
+    const elPoop = document.getElementById('potty-poop');
+    const elPottyNote = document.getElementById('potty-note');
+
+    // ================= Helper Functions =================
+    function formatNow() {
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return `${mm}/${dd} ${hh}:${min}`;
+    }
+
+    function getTodayPrefix() {
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${mm}/${dd}`;
+    }
+
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function openConfirm(title, desc, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      confirmCallback = onOk;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    // ================= Persistence =================
+    function loadState() {
+      try {
+        const savedProfile = JSON.parse(localStorage.getItem(STORAGE_PROFILE_KEY) || '{}');
+        if (savedProfile.weight !== undefined) elWeight.value = savedProfile.weight;
+        if (savedProfile.type) elType.value = savedProfile.type;
+        if (savedProfile.neutered) elNeutered.value = savedProfile.neutered;
+        if (savedProfile.kcal_100g !== undefined) elKcal100g.value = savedProfile.kcal_100g;
+        if (savedProfile.moisture !== undefined) elMoisture.value = savedProfile.moisture;
+        if (savedProfile.can_weight !== undefined) elCanWeight.value = savedProfile.can_weight;
+      } catch (e) {
+        console.warn('Profile load error:', e);
+      }
+
+      try {
+        const savedRecords = JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY) || '[]');
+        records = Array.isArray(savedRecords) ? savedRecords : [];
+      } catch (e) {
+        records = [];
+      }
+    }
+
+    function saveProfile() {
+      const profile = {
+        weight: parseFloat(elWeight.value) || 4.0,
+        type: elType.value,
+        neutered: elNeutered.value,
+        kcal_100g: parseFloat(elKcal100g.value) || 103.0,
+        moisture: parseFloat(elMoisture.value) || 76.5,
+        can_weight: parseFloat(elCanWeight.value) || 40.0,
+      };
+      localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(records));
+    }
+
+    // ================= Calculations =================
+    function updateCalculations() {
+      const weight = parseFloat(elWeight.value) || 0;
+      const kcal100g = parseFloat(elKcal100g.value) || 0;
+      const moisture = parseFloat(elMoisture.value) || 0;
+      const canWeight = parseFloat(elCanWeight.value) || 0;
+
+      const rer = 70 * Math.pow(weight, 0.75);
+      const catType = elType.value;
+      const neutered = elNeutered.value;
+
+      let factor = 1.2;
+      if (catType.includes('幼貓')) {
+        factor = 2.5;
+      } else if (catType.includes('減重')) {
+        factor = 0.8;
+      } else if (catType.includes('低活動量')) {
+        factor = neutered === '已結紮' ? 1.0 : 1.2;
+      } else {
+        factor = neutered === '已結紮' ? 1.2 : 1.4;
+      }
+
+      const der = rer * factor;
+      const waterGoal = weight * 50;
+      const foodG = kcal100g > 0 ? (der / kcal100g) * 100 : 0;
+      const cans = canWeight > 0 ? foodG / canWeight : 0;
+      const waterFromFood = foodG * (moisture / 100);
+      const extraWater = Math.max(0, waterGoal - waterFromFood);
+
+      currentDer = der;
+      currentWaterGoal = waterGoal;
+
+      document.getElementById('calc-der').textContent = Math.round(der);
+      document.getElementById('calc-water-goal').textContent = Math.round(waterGoal);
+      document.getElementById('calc-food-g').textContent = Math.round(foodG);
+      document.getElementById('calc-cans').textContent = cans.toFixed(1);
+      document.getElementById('calc-food-water').textContent = Math.round(waterFromFood);
+      document.getElementById('calc-extra-water').textContent = Math.round(extraWater);
+
+      saveProfile();
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const today = getTodayPrefix();
+      let totalKcal = 0;
+      let totalWater = 0;
+      let totalPee = 0;
+      let totalPoop = 0;
+
+      records.forEach(r => {
+        if ((r.time || '').startsWith(today)) {
+          if (r.kcal !== '' && r.kcal !== undefined) totalKcal += parseFloat(r.kcal) || 0;
+          if (r.water !== '' && r.water !== undefined) totalWater += parseFloat(r.water) || 0;
+          if (r.pee_cnt !== '' && r.pee_cnt !== undefined) totalPee += parseInt(r.pee_cnt, 10) || 0;
+          if (r.poop && !r.poop.includes('無排便')) totalPoop += 1;
+        }
+      });
+
+      document.getElementById('summary-text').textContent =
+        `📅 今日 (${today}) 統計： 熱量 ${Math.round(totalKcal)} / ${Math.round(currentDer)} kcal ｜ 水分 ${Math.round(totalWater)} / ${Math.round(currentWaterGoal)} ml ｜ 排尿 ${totalPee} 次 ｜ 排便 ${totalPoop} 次`;
+    }
+
+    // ================= Table Rendering =================
+    function renderTable() {
+      records.sort((a, b) => (b.time || '').localeCompare(a.time || ''));
+      const tbody = document.getElementById('records-tbody');
+      const emptyState = document.getElementById('empty-state');
+      tbody.innerHTML = '';
+
+      if (records.length === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        records.forEach(r => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-[#F8FAF5] transition text-xs sm:text-sm';
+          const badgeClass = r.type === '飲食'
+            ? 'bg-[#E5EFE0] text-[#355238]'
+            : 'bg-[#E4ECEE] text-[#2F4E54]';
+
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 text-center whitespace-nowrap font-medium text-sageText">${escapeHtml(r.time)}</td>
+            <td class="py-2.5 px-2 text-center whitespace-nowrap">${escapeHtml(r.temp || '')}</td>
+            <td class="py-2.5 px-2 text-center whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium ${badgeClass}">${escapeHtml(r.type)}</span>
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(r.item || '')}</td>
+            <td class="py-2.5 px-2 text-center whitespace-nowrap">${r.kcal !== '' ? r.kcal : ''}</td>
+            <td class="py-2.5 px-2 text-center whitespace-nowrap">${r.water !== '' ? r.water : ''}</td>
+            <td class="py-2.5 px-2 text-center whitespace-nowrap">${r.pee_cnt !== '' ? r.pee_cnt : ''}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(r.pee_size || '')}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(r.poop || '')}</td>
+            <td class="py-2.5 px-3">${escapeHtml(r.note || '')}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <button type="button" data-id="${escapeHtml(r.id)}" class="btn-delete-row text-xs px-2.5 py-1 rounded-lg bg-[#F7E3E3] hover:bg-[#EFCBCB] text-[#8B2626] transition">
+                刪除
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+      updateSummary();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ================= Validation & Record Actions =================
+    function validateTime() {
+      const raw = elTime.value.trim();
+      const match = /^(\d{2})\/(\d{2}) (\d{2}):(\d{2})$/.exec(raw);
+      if (!match) {
+        showToast('日期格式錯誤，請使用 MM/DD HH:MM', '⚠️');
+        elTime.focus();
+        return null;
+      }
+      return raw;
+    }
+
+    function addFoodRecord() {
+      const time = validateTime();
+      if (!time) return;
+      const kcal = parseFloat(elFoodKcal.value);
+      const water = parseFloat(elFoodWater.value);
+      if (isNaN(kcal) || isNaN(water)) {
+        showToast('熱量與水分請輸入有效數字！', '⚠️');
+        return;
+      }
+
+      const rec = {
+        id: String(Date.now()) + Math.random().toString(16).slice(2),
+        time,
+        temp: elTemp.value.trim(),
+        type: '飲食',
+        item: elFoodName.value.trim() || '主食',
+        kcal: Number(kcal.toFixed(1)),
+        water: Number(water.toFixed(1)),
+        pee_cnt: '',
+        pee_size: '',
+        poop: '',
+        note: elFoodNote.value.trim(),
+      };
+      records.unshift(rec);
+      saveRecords();
+      renderTable();
+      elFoodNote.value = '';
+      showToast('已新增飲食紀錄！');
+    }
+
+    function addPottyRecord() {
+      const time = validateTime();
+      if (!time) return;
+      const peeCnt = parseInt(elPeeCount.value, 10) || 0;
+
+      const rec = {
+        id: String(Date.now()) + Math.random().toString(16).slice(2),
+        time,
+        temp: elTemp.value.trim(),
+        type: '排泄',
+        item: '',
+        kcal: '',
+        water: '',
+        pee_cnt: peeCnt,
+        pee_size: elPeeSize.value.trim(),
+        poop: elPoop.value.trim(),
+        note: elPottyNote.value.trim(),
+      };
+      records.unshift(rec);
+      saveRecords();
+      renderTable();
+      elPottyNote.value = '';
+      showToast('已新增排泄／行為紀錄！');
+    }
+
+    // ================= CSV Export =================
+    function exportCsv() {
+      if (records.length === 0) {
+        showToast('目前沒有資料可匯出', '⚠️');
+        return;
+      }
+      const headers = ['時間', '氣溫(°C)', '分類', '食物品項', '熱量(kcal)', '水分(ml)', '排尿次數', '尿塊大小/備註', '排便次數/形狀', '行為與活動備註'];
+      const rows = records.map(r => [
+        r.time, r.temp || '', r.type, r.item || '', r.kcal, r.water, r.pee_cnt, r.pee_size || '', r.poop || '', r.note || ''
+      ]);
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+        .join('\r\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `圓寶紀錄_${dateStr}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已匯出 圓寶紀錄_${dateStr}.csv`);
+    }
+
+    // ================= Gemini Vision Photo Analysis =================
+    async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+      for (let i = 0; i < retries; i++) {
+        try {
+          const res = await fetch(url, options);
+          if (res.ok) return res;
+          if (res.status !== 429 && res.status < 500) throw new Error(`HTTP ${res.status}`);
+        } catch (err) {
+          if (i === retries - 1) throw err;
+        }
+        await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+      }
+      throw new Error('請求失敗，請稍後再試');
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = reader.result;
+          const base64 = result.split(',')[1];
+          resolve({ base64, mimeType: file.type || 'image/jpeg' });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function analyzeFoodPhoto(file) {
+      const loading = document.getElementById('loading-overlay');
+      loading.classList.remove('hidden');
+
+      try {
+        const { base64, mimeType } = await fileToBase64(file);
+        const prompt = `請仔細分析這張貓咪罐頭或食物背面的營養標示照片，並以 JSON 格式回傳以下欄位：
+- kcal_100g: 每 100g 的熱量 (kcal)，若標示為每罐/每包熱量請換算成每 100g；若找不到請填 null。
+- moisture: 含水量百分比 (%)，數字即可；若找不到請填 null。
+- weight_g: 包裝淨重或單罐重量 (g)；若找不到請填 null。
+- note: 簡短的中文摘要說明你從照片中讀到的關鍵資訊（最多 60 字）。`;
+
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType, data: base64 } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                kcal_100g: { type: 'NUMBER', nullable: true },
+                moisture: { type: 'NUMBER', nullable: true },
+                weight_g: { type: 'NUMBER', nullable: true },
+                note: { type: 'STRING' }
+              },
+              required: ['note']
+            }
+          }
+        };
+
+        const response = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('未能取得辨識結果');
+
+        const data = JSON.parse(text);
+        openOcrModal({
+          kcal_100g: data.kcal_100g ?? (parseFloat(elKcal100g.value) || 103.0),
+          moisture: data.moisture ?? (parseFloat(elMoisture.value) || 76.5),
+          weight_g: data.weight_g ?? (parseFloat(elCanWeight.value) || 40.0),
+          note: data.note || '已完成辨識，請核對數值。'
+        });
+      } catch (err) {
+        showToast('照片辨識失敗：' + err.message, '❌');
+      } finally {
+        loading.classList.add('hidden');
+        document.getElementById('food-photo-input').value = '';
+      }
+    }
+
+    function openOcrModal(data) {
+      document.getElementById('ocr-kcal-100g').value = data.kcal_100g;
+      document.getElementById('ocr-moisture').value = data.moisture;
+      document.getElementById('ocr-weight').value = data.weight_g;
+      document.getElementById('ocr-raw-note').textContent = data.note;
+      updateOcrPreview();
+      document.getElementById('ocr-modal').classList.remove('hidden');
+    }
+
+    function updateOcrPreview() {
+      const k100 = parseFloat(document.getElementById('ocr-kcal-100g').value) || 0;
+      const m = parseFloat(document.getElementById('ocr-moisture').value) || 0;
+      const w = parseFloat(document.getElementById('ocr-weight').value) || 0;
+      document.getElementById('ocr-preview-kcal').textContent = (k100 * (w / 100)).toFixed(1);
+      document.getElementById('ocr-preview-water').textContent = (w * (m / 100)).toFixed(1);
+    }
+
+    // ================= Tab Switching =================
+    function switchTab(tab) {
+      const btnFood = document.getElementById('tab-btn-food');
+      const btnPotty = document.getElementById('tab-btn-potty');
+      const panelFood = document.getElementById('tab-panel-food');
+      const panelPotty = document.getElementById('tab-panel-potty');
+
+      if (tab === 'food') {
+        btnFood.className = 'tab-btn flex-1 sm:flex-none px-4 py-2.5 text-sm font-bold rounded-t-xl border-t border-l border-r border-[#DDE5D7] bg-white text-sageHeader -mb-px transition';
+        btnPotty.className = 'tab-btn flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium rounded-t-xl border-t border-l border-r border-transparent bg-[#F0F4EB] text-[#5C6E62] hover:text-sageHeader transition';
+        panelFood.classList.remove('hidden');
+        panelPotty.classList.add('hidden');
+      } else {
+        btnPotty.className = 'tab-btn flex-1 sm:flex-none px-4 py-2.5 text-sm font-bold rounded-t-xl border-t border-l border-r border-[#DDE5D7] bg-white text-sageHeader -mb-px transition';
+        btnFood.className = 'tab-btn flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium rounded-t-xl border-t border-l border-r border-transparent bg-[#F0F4EB] text-[#5C6E62] hover:text-sageHeader transition';
+        panelPotty.classList.remove('hidden');
+        panelFood.classList.add('hidden');
+      }
+    }
+
+    // ================= Event Listeners =================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      elTime.value = formatNow();
+      updateCalculations();
+      renderTable();
+
+      // Dynamic calculation bindings
+      [elWeight, elType, elNeutered, elKcal100g, elMoisture, elCanWeight].forEach(el => {
+        el.addEventListener('input', updateCalculations);
+        el.addEventListener('change', updateCalculations);
+      });
+
+      // Tabs
+      document.getElementById('tab-btn-food').addEventListener('click', () => switchTab('food'));
+      document.getElementById('tab-btn-potty').addEventListener('click', () => switchTab('potty'));
+
+      // Reset time
+      document.getElementById('btn-now').addEventListener('click', () => {
+        elTime.value = formatNow();
+      });
+
+      // Fill single can
+      document.getElementById('btn-fill-can').addEventListener('click', () => {
+        const k100 = parseFloat(elKcal100g.value) || 0;
+        const m = parseFloat(elMoisture.value) || 0;
+        const w = parseFloat(elCanWeight.value) || 0;
+        elFoodKcal.value = (k100 * (w / 100)).toFixed(1);
+        elFoodWater.value = (w * (m / 100)).toFixed(1);
+        showToast('已帶入單罐主食熱量與水分');
+      });
+
+      // Add records
+      document.getElementById('btn-add-food').addEventListener('click', addFoodRecord);
+      document.getElementById('btn-add-potty').addEventListener('click', addPottyRecord);
+
+      // Pee +1
+      document.getElementById('btn-pee-plus').addEventListener('click', () => {
+        elPeeCount.value = (parseInt(elPeeCount.value, 10) || 0) + 1;
+      });
+
+      // Photo OCR triggers
+      document.getElementById('btn-scan-photo').addEventListener('click', () => {
+        document.getElementById('food-photo-input').click();
+      });
+      document.getElementById('food-photo-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) analyzeFoodPhoto(file);
+      });
+
+      // OCR Modal events
+      ['ocr-kcal-100g', 'ocr-moisture', 'ocr-weight'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateOcrPreview);
+      });
+      const closeOcr = () => document.getElementById('ocr-modal').classList.add('hidden');
+      document.getElementById('btn-close-ocr').addEventListener('click', closeOcr);
+      document.getElementById('btn-cancel-ocr').addEventListener('click', closeOcr);
+      document.getElementById('btn-apply-ocr').addEventListener('click', () => {
+        const k100 = parseFloat(document.getElementById('ocr-kcal-100g').value) || 0;
+        const m = parseFloat(document.getElementById('ocr-moisture').value) || 0;
+        const w = parseFloat(document.getElementById('ocr-weight').value) || 0;
+        elFoodKcal.value = (k100 * (w / 100)).toFixed(1);
+        elFoodWater.value = (w * (m / 100)).toFixed(1);
+        elFoodNote.value = `依照片辨識 (${w}g, ${k100}kcal/100g)`;
+        closeOcr();
+        showToast('已套用辨識結果至飲食欄位');
+      });
+
+      // Delete row (event delegation)
+      document.getElementById('records-tbody').addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-delete-row');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        openConfirm('刪除紀錄', '確定要刪除這筆紀錄嗎？', () => {
+          records = records.filter(r => r.id !== id);
+          saveRecords();
+          renderTable();
+          showToast('已刪除紀錄');
+        });
+      });
+
+      // Clear all
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        if (records.length === 0) return;
+        openConfirm('清空全部紀錄', '確定要清空所有已儲存的紀錄嗎？此動作無法復原。', () => {
+          records = [];
+          saveRecords();
+          renderTable();
+          showToast('已清空全部紀錄');
+        });
+      });
+
+      // Confirm modal buttons
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        confirmCallback = null;
+      });
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        if (confirmCallback) confirmCallback();
+        confirmCallback = null;
+      });
+
+      // Export CSV
+      document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
+    });
+  </script>
+</body>
+</html>
