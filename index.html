@@ -113,9 +113,9 @@
             <button class="btn btn-danger hidden" id="btnRemoveAvatar" onclick="removeAvatar()">移除</button>
           </div>
         </div>
-        <div class="field"><label>體重 (公斤)</label><input id="weight" type="number" step="0.1" value="4.0" oninput="updateCalc()" /></div>
+        <div class="field"><label>體重 (公斤)</label><input id="weight" type="number" step="0.1" value="4.0" oninput="saveProfile(); updateCalc()" /></div>
         <div class="field"><label>貓咪類型</label>
-          <select id="catType" onchange="updateCalc()">
+          <select id="catType" onchange="saveProfile(); updateCalc()">
             <option>成貓(室內/低活動量)</option>
             <option>成貓(一般活動量)</option>
             <option>減重中成貓</option>
@@ -123,7 +123,7 @@
           </select>
         </div>
         <div class="field"><label>有無結紮</label>
-          <select id="neutered" onchange="updateCalc()">
+          <select id="neutered" onchange="saveProfile(); updateCalc()">
             <option>已結紮</option>
             <option>未結紮</option>
           </select>
@@ -228,6 +228,7 @@
 <script>
 const WEEKDAYS = ["日","一","二","三","四","五","六"];
 const STORAGE_KEY = "yuanbao_records_v2";
+const PROFILE_KEY = "yuanbao_profile_v1";
 const SYNC_URL_KEY = "yuanbao_sync_url";
 const AVATAR_KEY = "yuanbao_avatar_b64";
 
@@ -235,6 +236,21 @@ let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 let selectedId = null;
 let editingId = null;
 let dailyDer = 170, dailyWaterGoal = 200;
+
+function loadProfile() {
+  const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
+  if (p.weight !== undefined) document.getElementById("weight").value = p.weight;
+  if (p.catType) document.getElementById("catType").value = p.catType;
+  if (p.neutered) document.getElementById("neutered").value = p.neutered;
+}
+function saveProfile() {
+  const p = {
+    weight: document.getElementById("weight").value,
+    catType: document.getElementById("catType").value,
+    neutered: document.getElementById("neutered").value
+  };
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+}
 
 function formatDt(dt) {
   const y = dt.getFullYear();
@@ -466,7 +482,7 @@ function uploadAvatar(e) {
 }
 function removeAvatar() { localStorage.removeItem(AVATAR_KEY); loadAvatar(); }
 
-// ===== Google Sheets 雲端同步（含圓寶照片） =====
+// ===== Google Sheets 雲端同步（含圓寶照片 + 體重/類型/結紮） =====
 function setSyncUrl() {
   const cur = localStorage.getItem(SYNC_URL_KEY) || "";
   const url = prompt("請貼上 Google Apps Script 部署後的網頁應用程式網址：\n(https://script.google.com/macros/s/.../exec)", cur);
@@ -483,14 +499,20 @@ function getSyncUrl() {
 async function pushToCloud() {
   const url = getSyncUrl(); if (!url) return;
   try {
-    const avatar = localStorage.getItem(AVATAR_KEY) || "";
+    const payload = {
+      records,
+      avatar: localStorage.getItem(AVATAR_KEY) || "",
+      weight: Number(document.getElementById("weight").value) || 0,
+      catType: document.getElementById("catType").value,
+      neutered: document.getElementById("neutered").value
+    };
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ records, avatar })
+      body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    alert(`已將 ${records.length} 筆紀錄與圓寶照片同步至雲端！`);
+    alert(`已將 ${records.length} 筆紀錄、體重資訊與圓寶照片同步至雲端！`);
   } catch (err) { alert("上傳失敗：" + err.message); }
 }
 async function pullFromCloud() {
@@ -501,16 +523,25 @@ async function pullFromCloud() {
     const data = await res.json();
     const incoming = Array.isArray(data) ? data : (data.records || []);
     const avatar = Array.isArray(data) ? undefined : data.avatar;
+    const weight = Array.isArray(data) ? undefined : data.weight;
+    const catType = Array.isArray(data) ? undefined : data.catType;
+    const neutered = Array.isArray(data) ? undefined : data.neutered;
+
     if (confirm(`雲端共有 ${incoming.length} 筆紀錄，是否覆蓋本地資料？`)) {
       records = incoming;
       saveLocal();
+      if (weight !== undefined && weight !== "") document.getElementById("weight").value = weight;
+      if (catType) document.getElementById("catType").value = catType;
+      if (neutered) document.getElementById("neutered").value = neutered;
+      saveProfile();
+      updateCalc();
       renderTable();
       if (avatar !== undefined) {
         if (avatar) localStorage.setItem(AVATAR_KEY, avatar);
         else localStorage.removeItem(AVATAR_KEY);
         loadAvatar();
       }
-      alert(`已從雲端同步 ${incoming.length} 筆紀錄與圓寶照片！`);
+      alert(`已從雲端同步 ${incoming.length} 筆紀錄、體重資訊與圓寶照片！`);
     }
   } catch (err) { alert("下載失敗：" + err.message); }
 }
@@ -583,6 +614,7 @@ function importCsv(e) {
 }
 
 resetTimeNow();
+loadProfile();
 loadAvatar();
 updateCalc();
 renderTable();
