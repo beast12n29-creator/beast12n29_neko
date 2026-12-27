@@ -11,7 +11,6 @@
       --header: #3A5452;
       --accent: #5F7A61;
       --edit: #C27D38;
-      --sync: #3B6E8C;
       --text: #2C3E35;
       --soft: #EAF0E2;
       --border: #D8E2D0;
@@ -439,7 +438,7 @@ function deleteSelected() {
   saveLocal(); renderTable();
 }
 
-// ===== 貓咪照片 =====
+// ===== 貓咪照片（壓縮至 160px 以符合 Google 試算表儲存格上限） =====
 function loadAvatar() {
   const b64 = localStorage.getItem(AVATAR_KEY);
   const box = document.getElementById("avatarBox");
@@ -454,11 +453,11 @@ function uploadAvatar(e) {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement("canvas");
-      const max = 300; let w = img.width, h = img.height;
+      const max = 160; let w = img.width, h = img.height;
       if (w > h && w > max) { h = h * max / w; w = max; } else if (h > max) { w = w * max / h; h = max; }
       c.width = w; c.height = h;
       c.getContext("2d").drawImage(img, 0, 0, w, h);
-      localStorage.setItem(AVATAR_KEY, c.toDataURL("image/jpeg", 0.8));
+      localStorage.setItem(AVATAR_KEY, c.toDataURL("image/jpeg", 0.7));
       loadAvatar();
     };
     img.src = ev.target.result;
@@ -467,7 +466,7 @@ function uploadAvatar(e) {
 }
 function removeAvatar() { localStorage.removeItem(AVATAR_KEY); loadAvatar(); }
 
-// ===== Google Sheets 雲端同步 =====
+// ===== Google Sheets 雲端同步（含圓寶照片） =====
 function setSyncUrl() {
   const cur = localStorage.getItem(SYNC_URL_KEY) || "";
   const url = prompt("請貼上 Google Apps Script 部署後的網頁應用程式網址：\n(https://script.google.com/macros/s/.../exec)", cur);
@@ -484,13 +483,14 @@ function getSyncUrl() {
 async function pushToCloud() {
   const url = getSyncUrl(); if (!url) return;
   try {
+    const avatar = localStorage.getItem(AVATAR_KEY) || "";
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ records })
+      body: JSON.stringify({ records, avatar })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    alert(`已成功將 ${records.length} 筆紀錄同步至 Google 試算表！`);
+    alert(`已將 ${records.length} 筆紀錄與圓寶照片同步至雲端！`);
   } catch (err) { alert("上傳失敗：" + err.message); }
 }
 async function pullFromCloud() {
@@ -499,10 +499,18 @@ async function pullFromCloud() {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    if (!Array.isArray(data)) throw new Error("回傳格式不正確");
-    if (confirm(`雲端共有 ${data.length} 筆紀錄，是否覆蓋本地資料？`)) {
-      records = data; saveLocal(); renderTable();
-      alert(`已從雲端同步 ${data.length} 筆紀錄！`);
+    const incoming = Array.isArray(data) ? data : (data.records || []);
+    const avatar = Array.isArray(data) ? undefined : data.avatar;
+    if (confirm(`雲端共有 ${incoming.length} 筆紀錄，是否覆蓋本地資料？`)) {
+      records = incoming;
+      saveLocal();
+      renderTable();
+      if (avatar !== undefined) {
+        if (avatar) localStorage.setItem(AVATAR_KEY, avatar);
+        else localStorage.removeItem(AVATAR_KEY);
+        loadAvatar();
+      }
+      alert(`已從雲端同步 ${incoming.length} 筆紀錄與圓寶照片！`);
     }
   } catch (err) { alert("下載失敗：" + err.message); }
 }
