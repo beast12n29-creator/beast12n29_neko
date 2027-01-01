@@ -3,809 +3,791 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>圓寶｜貓咪熱量、飲水與排泄紀錄</title>
+  <title>圓寶｜貓咪熱量、飲水與排泄紀錄 (v2.5)</title>
   <style>
-    :root {
-      --bg: #F3F6EC;
-      --card: #FFFFFF;
-      --header: #3A5452;
-      --accent: #5F7A61;
-      --edit: #C27D38;
-      --text: #2C3E35;
-      --soft: #EAF0E2;
-      --border: #D8E2D0;
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #F3F6EC; color: #2C3E35; }
     header {
-      background: var(--header); color: #fff; padding: 12px 16px;
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      background: #3A5452; color: #fff; padding: 12px 18px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
     }
     header h1 { margin: 0; font-size: 18px; }
     .sync-bar { display: flex; flex-wrap: wrap; gap: 6px; }
-    .btn {
-      border: none; border-radius: 6px; padding: 6px 10px; font-size: 13px;
-      cursor: pointer; font-weight: 600;
+    button {
+      border: 1px solid #bbb; border-radius: 4px; padding: 6px 10px;
+      font-size: 13px; cursor: pointer; background: #fff; color: #2C3E35;
     }
-    .btn-sync-notes { background: #F2F0EA; color: #2C3E35; }
-    .btn-sync-cfg { background: #E8F1F5; color: #1E4258; }
-    .btn-sync-pull { background: #fff; color: #1E4258; }
-    .btn-sync-push { background: #5B9BD5; color: #fff; }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-header { background: var(--header); color: #fff; }
-    .btn-edit { background: var(--edit); color: #fff; }
-    .btn-soft { background: #E0E8D5; color: var(--text); }
-    .btn-danger { background: #F7E3E3; color: #8B2626; }
-    .btn-ghost { background: #fff; border: 1px solid var(--border); color: var(--text); }
-    .container { max-width: 1240px; margin: 0 auto; padding: 12px; }
-    
-    /* 主分頁切換列 */
-    .main-nav {
-      display: flex; gap: 8px; margin-bottom: 12px;
-      background: #E6EDE0; padding: 6px; border-radius: 10px; border: 1px solid var(--border);
-    }
+    button:hover { opacity: 0.92; }
+    .btn-primary { background: #5F7A61; color: #fff; border-color: #4b624d; font-weight: bold; }
+    .btn-header { background: #3A5452; color: #fff; border-color: #2d4240; font-weight: bold; }
+    .btn-edit { background: #C27D38; color: #fff; border-color: #9f642b; font-weight: bold; }
+    .btn-cloud { background: #5B9BD5; color: #fff; border-color: #4582b8; font-weight: bold; }
+    .btn-danger { background: #F7E3E3; color: #8B2626; border-color: #d9a7a7; }
+    .btn-soft { background: #E0E8D5; color: #2C3E35; border-color: #b7c6a5; font-weight: bold; }
+    .container { max-width: 1280px; margin: 12px auto; padding: 0 12px 24px; }
+    .main-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
     .main-tab {
-      flex: 1; text-align: center; padding: 9px 12px; border-radius: 7px;
-      cursor: pointer; font-size: 14px; font-weight: 700; color: var(--text);
-      transition: background 0.15s;
+      padding: 8px 16px; border-radius: 6px; font-weight: bold;
+      background: #E6EDE0; color: #2C3E35; border: 1px solid #c5d1bc;
     }
-    .main-tab.active { background: var(--header); color: #fff; }
-
-    .grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; margin-bottom: 12px; }
-    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .main-tab.active { background: #3A5452; color: #fff; border-color: #3A5452; }
+    .top-grid { display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 900px) { .top-grid { grid-template-columns: 1fr; } }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      background: #fff; border: 1px solid #c8d2bf; border-radius: 6px; padding: 12px;
     }
-    .card h2 { margin: 0 0 10px; font-size: 15px; color: var(--header); }
+    .card h2 {
+      margin: 0 0 10px; font-size: 14px; color: #2C3E35;
+      border-bottom: 1px solid #e6ede0; padding-bottom: 6px;
+    }
     .avatar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
     .avatar-box {
-      width: 78px; height: 78px; border-radius: 50%; background: var(--soft);
-      border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
-      overflow: hidden; cursor: pointer; font-size: 12px; color: var(--accent); text-align: center;
+      width: 78px; height: 78px; border: 1px solid #5F7A61; border-radius: 6px;
+      background: #EAF0E2; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; cursor: pointer; text-align: center; font-size: 12px; color: #5F7A61;
     }
     .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
-    .field { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 8px; }
-    .field label { font-size: 13px; white-space: nowrap; }
-    .field input, .field select {
-      width: 60%; padding: 6px 8px; border: 1px solid #CBD5C0; border-radius: 6px; font-size: 13px;
+    .form-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; flex-wrap: wrap; }
+    .form-row label { min-width: 110px; font-size: 13px; }
+    input, select {
+      padding: 5px 7px; border: 1px solid #aaa; border-radius: 4px; font-size: 13px;
     }
+    input[type="number"] { width: 80px; }
     .info-box {
-      background: var(--soft); padding: 9px 10px; border-radius: 8px; font-size: 13px;
-      line-height: 1.55; margin-top: 8px;
+      background: #EAF0E2; padding: 8px 10px; border-radius: 4px;
+      font-size: 13px; line-height: 1.5; margin-top: 8px;
     }
     .summary-box {
-      background: #F4F6EF; border: 1px solid var(--border); padding: 9px 10px;
-      border-radius: 8px; font-size: 13px; font-weight: 700; line-height: 1.6; margin-top: 8px;
+      background: #F4F6EF; border: 1px solid #c8d2bf; padding: 8px 10px;
+      border-radius: 4px; font-size: 13px; font-weight: bold; line-height: 1.5; margin-top: 8px;
     }
     .time-bar {
-      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-      background: #F2F0EA; padding: 8px; border-radius: 8px; margin-bottom: 10px; font-size: 13px;
+      background: #F2F0EA; border: 1px solid #d5d1c6; border-radius: 4px;
+      padding: 7px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
     }
-    .time-bar input { padding: 5px 7px; border: 1px solid #CBD5C0; border-radius: 6px; font-size: 13px; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-    .tab {
-      flex: 1; text-align: center; padding: 7px; border-radius: 6px; cursor: pointer;
-      background: #EDF1E6; font-size: 13px; font-weight: 600;
+    .sub-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+    .sub-tab { padding: 6px 12px; border-radius: 4px 4px 0 0; background: #EAF0E2; border: 1px solid #c5d1bc; font-weight: bold; }
+    .sub-tab.active { background: #3A5452; color: #fff; border-color: #3A5452; }
+    .potty-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 600px) { .potty-grid { grid-template-columns: 1fr; } }
+    .group-box {
+      border: 1px solid #c8d2bf; background: #F8F9F4; border-radius: 4px; padding: 10px;
     }
-    .tab.active { background: var(--header); color: #fff; }
-    .spec-box { background: #F8F9F4; border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+    .group-box h3 { margin: 0 0 8px; font-size: 13px; color: #3A5452; }
     .toolbar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-      background: #E6EDE0; padding: 8px 12px; border-radius: 8px 8px 0 0; border: 1px solid var(--border);
+      background: #E6EDE0; border: 1px solid #c5d1bc; border-radius: 6px;
+      padding: 8px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;
     }
-    .table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; }
-    table { width: 100%; border-collapse: collapse; min-width: 820px; font-size: 13px; }
-    th { background: var(--header); color: #fff; padding: 8px 6px; text-align: center; white-space: nowrap; }
-    td { padding: 8px 6px; border-bottom: 1px solid #ECEFE8; text-align: center; }
-    tr:hover { background: #F7FAF2; cursor: pointer; }
-    tr.selected { background: #D8E4D0 !important; }
+    .table-wrap { overflow-x: auto; background: #fff; border: 1px solid #c8d2bf; border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 920px; }
+    th { background: #3A5452; color: #fff; padding: 8px 6px; border: 1px solid #2e4240; white-space: nowrap; }
+    td { padding: 7px 6px; border: 1px solid #e0e6dc; text-align: center; }
+    td.left { text-align: left; }
+    tbody tr:hover { background: #eef4ec; cursor: pointer; }
+    tbody tr.selected { background: #D8E4D0; font-weight: bold; }
     .hidden { display: none !important; }
-    .badge-ok { background: #E3F0DF; color: #2D5A27; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 12px; }
-    .badge-low { background: #FDF3E7; color: #9C5A16; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 12px; }
-    .modal-overlay {
+    .modal-bg {
       position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99;
     }
-    .modal-box {
-      background: #fff; border-radius: 12px; max-width: 540px; width: 100%; max-height: 80vh;
-      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 28px rgba(0,0,0,0.2);
+    .modal {
+      background: #fff; max-width: 560px; width: 100%; border-radius: 8px; padding: 16px;
+      max-height: 85vh; overflow-y: auto;
     }
-    .modal-header {
-      background: var(--header); color: #fff; padding: 12px 16px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .modal-body { padding: 14px 16px; overflow-y: auto; font-size: 13px; line-height: 1.65; color: var(--text); }
+    .modal pre { white-space: pre-wrap; font-family: inherit; background: #FAFBF7; padding: 12px; border: 1px solid #dce3d6; border-radius: 4px; font-size: 13px; line-height: 1.5; }
   </style>
 </head>
 <body>
   <header>
     <h1>🐾 圓寶｜貓咪熱量計算與每日飲食／排泄紀錄</h1>
     <div class="sync-bar">
-      <button class="btn btn-sync-notes" onclick="openReleaseNotes()">📋 版本紀錄</button>
-      <button class="btn btn-sync-cfg" onclick="setSyncUrl()">⚙️ 設定同步網址</button>
-      <button class="btn btn-sync-pull" onclick="pullFromCloud()">⬇️ 從雲端下載</button>
-      <button class="btn btn-sync-push" onclick="pushToCloud()">⬆️ 上傳至雲端</button>
+      <button onclick="openReleaseNotes()">📋 版本紀錄</button>
+      <button onclick="setSyncUrl()">⚙️ 設定同步網址</button>
+      <button onclick="pullFromCloud()"><strong>⬇️ 從雲端下載</strong></button>
+      <button class="btn-cloud" onclick="pushToCloud()">⬆️ 上傳至雲端</button>
     </div>
   </header>
 
   <div class="container">
-    <!-- 主頁面切換 -->
-    <div class="main-nav">
-      <div class="main-tab active" id="navRecord" onclick="switchMainPage('record')">📝 紀錄輸入與明細</div>
-      <div class="main-tab" id="navStats" onclick="switchMainPage('stats')">📊 每日統計總覽</div>
+    <div class="main-tabs">
+      <button id="mainTabRecord" class="main-tab active" onclick="switchMainTab('record')">📝 紀錄輸入與明細</button>
+      <button id="mainTabStats" class="main-tab" onclick="switchMainTab('stats')">📊 每日統計總覽</button>
     </div>
 
-    <!-- 頁面一：紀錄輸入與明細 -->
-    <div id="pageRecord">
-      <div class="grid">
-        <!-- 左欄：基本資料 + DER + 今日統計 -->
+    <div id="viewRecord">
+      <div class="top-grid">
+        <!-- 左欄：基本資料 -->
         <div class="card">
           <h2>1. 基本資料</h2>
           <div class="avatar-row">
             <div class="avatar-box" id="avatarBox" onclick="document.getElementById('avatarInput').click()">🐱<br>無照片</div>
             <div>
-              <div style="font-weight:700; margin-bottom:5px;">圓寶照片</div>
+              <div style="font-weight:bold; margin-bottom:4px;">圓寶照片</div>
               <input type="file" id="avatarInput" accept="image/*" class="hidden" onchange="uploadAvatar(event)" />
-              <button class="btn btn-soft" onclick="document.getElementById('avatarInput').click()">📷 上傳照片</button>
-              <button class="btn btn-danger hidden" id="btnRemoveAvatar" onclick="removeAvatar()">移除</button>
+              <button class="btn-soft" onclick="document.getElementById('avatarInput').click()">📷 上傳照片</button>
+              <button id="btnRemoveAvatar" class="btn-danger hidden" onclick="removeAvatar()">移除</button>
             </div>
           </div>
-          <div class="field"><label>體重 (公斤)</label><input id="weight" type="number" step="0.1" value="4.0" oninput="saveProfile(); updateCalc()" /></div>
-          <div class="field"><label>貓咪類型</label>
-            <select id="catType" onchange="saveProfile(); updateCalc()">
+
+          <div class="form-row">
+            <label>體重 (公斤):</label>
+            <input type="number" step="0.1" id="weight" value="4.0" oninput="onProfileChange()" />
+          </div>
+          <div class="form-row">
+            <label>貓咪類型:</label>
+            <select id="catType" onchange="onProfileChange()">
               <option>成貓(室內/低活動量)</option>
               <option>成貓(一般活動量)</option>
               <option>減重中成貓</option>
               <option>幼貓/成長期</option>
             </select>
           </div>
-          <div class="field"><label>有無結紮</label>
-            <select id="neutered" onchange="saveProfile(); updateCalc()">
+          <div class="form-row">
+            <label>有無結紮:</label>
+            <select id="neutered" onchange="onProfileChange()">
               <option>已結紮</option>
               <option>未結紮</option>
             </select>
           </div>
+
           <div class="info-box" id="calcResult"></div>
-          <div class="summary-box" id="summaryResult"></div>
+          <div class="summary-box" id="todaySummary"></div>
         </div>
 
         <!-- 右欄：新增／編輯紀錄 -->
         <div class="card">
-          <h2 id="formTitle">2. 新增紀錄</h2>
+          <h2 id="inputCardTitle">2. 新增紀錄</h2>
           <div class="time-bar">
-            <label><b>日期/時間:</b></label>
-            <input id="recTime" style="width:170px;" />
-            <button class="btn btn-ghost" onclick="resetTimeNow()">現在</button>
-            <label><b>氣溫(°C):</b></label>
-            <input id="recTemp" type="number" step="0.1" placeholder="選填" style="width:72px;" />
+            <strong>日期 / 時間:</strong>
+            <input type="text" id="recordTime" style="width:170px;" />
+            <button onclick="resetTimeNow()">現在</button>
+            <strong>氣溫 (°C):</strong>
+            <input type="text" id="temp" style="width:65px;" placeholder="選填" />
           </div>
 
-          <div class="tabs">
-            <div class="tab active" id="tabBtnFood" onclick="switchTab('food')">🍽️ 飲食 / 飲水紀錄</div>
-            <div class="tab" id="tabBtnPotty" onclick="switchTab('potty')">🚽 排尿 / 排便與行為</div>
+          <div class="sub-tabs">
+            <button id="subTabFood" class="sub-tab active" onclick="switchSubTab('food')">🍽️ 飲食 / 飲水紀錄</button>
+            <button id="subTabPotty" class="sub-tab" onclick="switchSubTab('potty')">🚽 排尿 / 排便與行為</button>
           </div>
 
-          <div id="tabFood">
-            <div class="spec-box">
-              <div class="field"><label>主食熱量 (每100g kcal)</label><input id="kcal100g" type="number" step="0.1" value="103.0" oninput="updateCalc()" /></div>
-              <div class="field"><label>主食含水量 (%)</label><input id="moisture" type="number" step="0.1" value="76.5" oninput="updateCalc()" /></div>
-              <div class="field"><label>每罐/個/包 重量(g)</label><input id="canWeight" type="number" step="0.1" value="40.0" oninput="updateCalc()" /></div>
+          <!-- 飲食表單 -->
+          <div id="panelFood">
+            <div class="group-box" style="margin-bottom:8px;">
+              <h3>主食營養標示</h3>
+              <div class="form-row"><label style="min-width:190px;">主食熱量(代謝能) 每100g*</label><input type="number" step="0.1" id="kcal100g" value="103" oninput="updateCalculations()" /></div>
+              <div class="form-row"><label style="min-width:190px;">主食含水量 %*</label><input type="number" step="0.1" id="moisture" value="76.5" oninput="updateCalculations()" /></div>
+              <div class="form-row"><label style="min-width:190px;">每罐/個/包 的重量(g)</label><input type="number" step="0.1" id="canWeight" value="40" oninput="updateCalculations()" /></div>
             </div>
-            <div class="field"><label>食物品項 / 備註</label><input id="foodName" value="主食罐/乾糧" /></div>
-            <div class="field"><label>熱量 (kcal)</label><input id="foodKcal" type="number" step="0.1" value="0" /></div>
-            <div class="field"><label>食物水分 (ml/g)</label><input id="foodWater" type="number" step="0.1" value="0" /></div>
-            <div class="field"><label style="color:#2B5B84;font-weight:700;">額外飲水量 (ml)</label><input id="drinkWater" type="number" step="0.1" value="0" /></div>
-            <div class="field"><label>補充說明</label><input id="foodNote" placeholder="選填" /></div>
-            <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
-              <button class="btn btn-soft" onclick="fillSingleCan()">帶入單罐主食資訊</button>
-              <button class="btn btn-primary" id="btnFoodSubmit" onclick="saveFood()">＋ 新增飲食／飲水紀錄</button>
-              <button class="btn btn-ghost hidden" id="btnFoodCancel" onclick="cancelEdit()">取消編輯</button>
+            <div class="form-row"><label>食物品項 / 備註:</label><input type="text" id="foodName" value="主食罐/乾糧" style="flex:1;" /></div>
+            <div class="form-row"><label>熱量 (kcal):</label><input type="number" step="0.1" id="foodKcal" value="0" /></div>
+            <div class="form-row"><label>食物水分 (ml/g):</label><input type="number" step="0.1" id="foodWater" value="0" /></div>
+            <div class="form-row"><label style="color:#2B5B84;font-weight:bold;">額外飲水量 (ml):</label><input type="number" step="0.1" id="drinkWater" value="0" /></div>
+            <div class="form-row"><label>補充說明:</label><input type="text" id="foodNote" style="flex:1;" /></div>
+            <div class="form-row" style="margin-top:10px;">
+              <button class="btn-soft" onclick="fillSingleCan()">帶入單罐主食資訊</button>
+              <button id="btnFoodSubmit" class="btn-primary" onclick="saveFoodRecord()">＋ 新增飲食／飲水紀錄</button>
+              <button id="btnFoodCancel" class="hidden" onclick="cancelEdit()">取消編輯</button>
             </div>
           </div>
 
-          <div id="tabPotty" class="hidden">
-            <div class="field">
-              <label>排尿次數</label>
-              <div style="display:flex; gap:6px; width:60%;">
-                <input id="peeCnt" type="number" value="1" style="width:100%;" />
-                <button class="btn btn-soft" onclick="document.getElementById('peeCnt').value = (+document.getElementById('peeCnt').value||0)+1">+1</button>
+          <!-- 排泄表單（v2.5 獨立拆分） -->
+          <div id="panelPotty" class="hidden">
+            <div class="potty-grid">
+              <div class="group-box">
+                <h3>排尿紀錄（獨立統計）</h3>
+                <div class="form-row">
+                  <label style="min-width:75px;">排尿次數:</label>
+                  <input type="number" id="peeCnt" min="0" value="1" style="width:62px;text-align:center;" />
+                  <button class="btn-soft" onclick="addPee()">+1</button>
+                </div>
+                <div class="form-row">
+                  <label style="min-width:75px;">尿塊大小:</label>
+                  <select id="peeSize" style="flex:1;">
+                    <option>正常(拳頭/雞蛋大小)</option>
+                    <option>偏小</option>
+                    <option>明顯變大</option>
+                    <option>異常/無尿</option>
+                  </select>
+                </div>
+              </div>
+              <div class="group-box">
+                <h3>排便紀錄（獨立統計）</h3>
+                <div class="form-row">
+                  <label style="min-width:75px;">排便次數:</label>
+                  <input type="number" id="poopCnt" min="0" value="0" style="width:62px;text-align:center;" />
+                  <button class="btn-soft" onclick="addPoop()">+1</button>
+                </div>
+                <div class="form-row">
+                  <label style="min-width:75px;">排便狀態:</label>
+                  <select id="poopState" style="flex:1;">
+                    <option>無排便</option>
+                    <option>成形條狀</option>
+                    <option>偏乾硬(羊大便)</option>
+                    <option>帶毛</option>
+                    <option>偏軟/拉肚子</option>
+                  </select>
+                </div>
               </div>
             </div>
-            <div class="field"><label>尿塊大小 / 備註</label>
-              <select id="peeSize">
-                <option>正常(拳頭/雞蛋大小)</option>
-                <option>偏小</option>
-                <option>明顯變大</option>
-                <option>異常/無尿</option>
-              </select>
+            <div class="form-row">
+              <label>行為與活動備註:</label>
+              <input type="text" id="behavior" style="flex:1;" />
             </div>
-            <div class="field"><label>排便次數 / 形狀</label>
-              <select id="poopStatus">
-                <option>1次/成形條狀</option>
-                <option selected>無排便</option>
-                <option>偏乾硬(羊大便)</option>
-                <option>帶毛</option>
-                <option>偏軟/拉肚子</option>
-              </select>
-            </div>
-            <div class="field"><label>行為與活動備註</label><input id="behavior" placeholder="例如：主動出籠、討摸" /></div>
-            <div style="display:flex; gap:6px; margin-top:10px;">
-              <button class="btn btn-header" id="btnPottySubmit" onclick="savePotty()">＋ 新增排泄／行為紀錄</button>
-              <button class="btn btn-ghost hidden" id="btnPottyCancel" onclick="cancelEdit()">取消編輯</button>
+            <div class="form-row" style="margin-top:10px;">
+              <button id="btnPottySubmit" class="btn-header" onclick="savePottyRecord()">＋ 新增排泄／行為紀錄</button>
+              <button id="btnPottyCancel" class="hidden" onclick="cancelEdit()">取消編輯</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 紀錄表格 -->
       <div class="toolbar">
-        <strong>📋 每日紀錄明細（點選列後可編輯或雙擊直接編輯）</strong>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn" style="background:#FDF3E7;color:#8C5114;" onclick="editSelected()">✏️ 編輯選取</button>
-          <button class="btn btn-danger" onclick="deleteSelected()">刪除選取</button>
-          <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="importCsv(event)" />
-          <button class="btn btn-ghost" onclick="document.getElementById('csvInput').click()">📥 匯入 CSV</button>
-          <button class="btn btn-ghost" onclick="exportCsv()">匯出 CSV</button>
+        <strong>📋 每日紀錄明細（點選列可編輯／刪除，雙擊直接編輯）</strong>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button onclick="startEditSelected()" style="background:#FDF3E7;color:#8C5114;border-color:#e2c39d;">✏️ 編輯選取紀錄</button>
+          <button class="btn-danger" onclick="deleteSelected()">刪除選取紀錄</button>
+          <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="importCSV(event)" />
+          <button onclick="document.getElementById('csvInput').click()">📥 匯入 CSV</button>
+          <button onclick="exportCSV()">匯出 CSV</button>
         </div>
       </div>
+
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>時間 (西元/星期)</th><th>氣溫(°C)</th><th>分類</th><th>食物品項</th>
               <th>熱量(kcal)</th><th>食物水分(ml)</th><th>飲水量(ml)</th>
-              <th>排尿次數</th><th>尿塊大小/備註</th><th>排便次數/形狀</th><th>行為與活動備註</th>
+              <th>排尿次數</th><th>尿塊大小 / 備註</th><th>排便次數</th><th>排便狀態 / 形狀</th><th>行為與活動備註</th>
             </tr>
           </thead>
-          <tbody id="tableBody"></tbody>
+          <tbody id="recordBody"></tbody>
         </table>
       </div>
     </div>
 
-    <!-- 頁面二：每日統計總覽 -->
-    <div id="pageStats" class="hidden">
-      <div class="toolbar">
-        <strong>📊 每日統計總覽（依日期自動彙整，方便回查趨勢）</strong>
-        <span id="statsGoalHint" style="font-size:13px; color:#2C3E35;"></span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>日期 (西元/星期)</th>
-              <th>總熱量 (kcal / 目標)</th>
-              <th>總攝水量 (ml / 目標)</th>
-              <th>食物水分 (ml)</th>
-              <th>額外飲水 (ml)</th>
-              <th>排尿次數</th>
-              <th>尿塊大小紀錄</th>
-              <th>排便次數</th>
-              <th>排便狀態紀錄</th>
-            </tr>
-          </thead>
-          <tbody id="statsTableBody"></tbody>
-        </table>
+    <!-- 每日統計總覽 -->
+    <div id="viewStats" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h2 style="margin:0;border:none;padding:0;">📊 每日飲水／卡路里／排尿排便統計（依日期由新到舊）</h2>
+          <span id="statsGoalLabel" style="font-weight:bold;color:#3A5452;"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日期 (西元/星期)</th><th>總熱量 / 目標</th><th>總攝水 / 目標</th>
+                <th>食物水分(ml)</th><th>額外飲水(ml)</th>
+                <th>排尿次數</th><th>尿塊大小紀錄</th><th>排便次數</th><th>排便狀態紀錄</th>
+              </tr>
+            </thead>
+            <tbody id="statsBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 版本紀錄彈窗 -->
-  <div id="releaseModal" class="modal-overlay hidden" onclick="if(event.target===this) closeReleaseNotes()">
-    <div class="modal-box">
-      <div class="modal-header">
-        <strong>📋 版本紀錄（Release Notes）</strong>
-        <button onclick="closeReleaseNotes()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button>
-      </div>
-      <div class="modal-body">
-        <p style="margin-top:0;"><b>【v2.4】2026-12-30 — 新增「每日統計總覽」頁面</b><br>
-        • 網頁版新增主分頁切換：「紀錄輸入與明細」／「每日統計總覽」<br>
-        • Python 版工具列新增「📊 每日統計」按鈕開啟獨立統計視窗<br>
-        • 自動依日期彙整每日熱量、總攝水（食物＋飲水）、排尿與排便次數及狀態，並顯示與 DER／目標水量的對比</p>
+  <div id="releaseModal" class="modal-bg hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+    <div class="modal">
+      <h3 style="margin-top:0;">📋 版本紀錄（Release Notes）</h3>
+      <pre>圓寶｜貓咪熱量、飲水與排泄紀錄 — Release Notes
 
-        <p><b>【v2.3】2026-12-28 — 體重與基本資料雲端同步</b><br>
-        • Apps Script Config 分頁新增 weight、catType、neutered 讀寫<br>
-        • 上傳／下載同步更新體重、貓咪類型、結紮狀態並重算 DER 與飲水量<br>
-        • Python 寫入 yuanbao_config.json；HTML 寫入 localStorage</p>
+【v2.5】2027-01-01 — 排尿／排便次數獨立分區統計
+• 排泄分頁拆分為左側「排尿紀錄」與右側「排便紀錄」兩個獨立區塊
+• 新增獨立「排便次數」數字框與 +1 快捷按鈕（從 0 按 +1 自動切換為「成形條狀」）
+• 下拉選單移除綁死的「1次/」前綴，並完全相容舊版紀錄與 CSV 匯入／匯出
+• 下方明細表與每日統計皆分開累計排尿次數與排便次數
 
-        <p><b>【v2.2】2026-12-28 — 左上角貓咪照片（圓寶頭像）同步</b><br>
-        • Apps Script 新增 Config 分頁儲存壓縮後的頭像 Base64<br>
-        • 頭像自動縮放至 160×160 px（JPEG），符合試算表儲存格上限<br>
-        • 兩端上傳／下載同步更新或移除左上角照片</p>
-
-        <p><b>【v2.1】2026-12-27 — 跨裝置雲端同步與 CSV 匯入</b><br>
-        • 新增設定同步網址、從雲端下載、上傳至雲端按鈕<br>
-        • 兩端皆支援匯入 CSV（合併／覆蓋）與匯出 CSV（UTF-8 BOM）</p>
-
-        <p><b>【v2.0】2026-12-27 — 排泄下拉選單、編輯功能與時間格式升級</b><br>
-        • 時間格式統一為 YYYY/MM/DD (星期) HH:MM，新增氣溫 (°C) 欄位<br>
-        • 支援選取後「編輯選取」或雙擊表格列直接修改<br>
-        • 尿塊大小與排便狀態改為下拉選單；新增額外飲水量 (ml)</p>
-
-        <p style="margin-bottom:0;"><b>【v1.0】初始版本 — 核心計算與 OCR 辨識</b><br>
-        • 依體重、類型、結紮狀態自動計算 RER/DER 與建議總攝水量<br>
-        • Python 版整合 RapidOCR 離線辨識罐頭背面營養標示照片</p>
+【v2.4】2026-12-30 — 新增「每日統計總覽」頁面
+【v2.3】2026-12-28 — 體重與基本資料雲端同步
+【v2.2】2026-12-28 — 左上角貓咪照片（圓寶頭像）同步
+【v2.1】2026-12-27 — 跨裝置雲端同步與 CSV 匯入
+【v2.0】2026-12-27 — 排泄下拉選單、編輯功能與時間格式升級
+【v1.0】初始版本 — 核心計算與 OCR 辨識</pre>
+      <div style="text-align:right;margin-top:10px;">
+        <button class="btn-header" onclick="document.getElementById('releaseModal').classList.add('hidden')">關閉</button>
       </div>
     </div>
   </div>
 
-<script>
-const WEEKDAYS = ["日","一","二","三","四","五","六"];
-const STORAGE_KEY = "yuanbao_records_v2";
-const PROFILE_KEY = "yuanbao_profile_v1";
-const SYNC_URL_KEY = "yuanbao_sync_url";
-const AVATAR_KEY = "yuanbao_avatar_b64";
+  <script>
+    const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+    const STORE_KEY = "yuanbao_records_v25";
+    const CFG_KEY = "yuanbao_config_v25";
+    const AVATAR_KEY = "yuanbao_avatar_v25";
 
-let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-let selectedId = null;
-let editingId = null;
-let dailyDer = 170, dailyWaterGoal = 200;
+    let records = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+    let config = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+    let selectedId = null;
+    let editingId = null;
+    let dailyDER = 175, dailyWaterGoal = 170;
 
-function openReleaseNotes() { document.getElementById("releaseModal").classList.remove("hidden"); }
-function closeReleaseNotes() { document.getElementById("releaseModal").classList.add("hidden"); }
-
-function switchMainPage(page) {
-  document.getElementById("pageRecord").classList.toggle("hidden", page !== "record");
-  document.getElementById("pageStats").classList.toggle("hidden", page !== "stats");
-  document.getElementById("navRecord").classList.toggle("active", page === "record");
-  document.getElementById("navStats").classList.toggle("active", page === "stats");
-  if (page === "stats") renderStatsTable();
-}
-
-function loadProfile() {
-  const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
-  if (p.weight !== undefined) document.getElementById("weight").value = p.weight;
-  if (p.catType) document.getElementById("catType").value = p.catType;
-  if (p.neutered) document.getElementById("neutered").value = p.neutered;
-}
-function saveProfile() {
-  const p = {
-    weight: document.getElementById("weight").value,
-    catType: document.getElementById("catType").value,
-    neutered: document.getElementById("neutered").value
-  };
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
-}
-
-function formatDt(dt) {
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth()+1).padStart(2,"0");
-  const d = String(dt.getDate()).padStart(2,"0");
-  const hh = String(dt.getHours()).padStart(2,"0");
-  const mm = String(dt.getMinutes()).padStart(2,"0");
-  return `${y}/${m}/${d} (${WEEKDAYS[dt.getDay()]}) ${hh}:${mm}`;
-}
-
-function formatDateKey(dt) {
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth()+1).padStart(2,"0");
-  const d = String(dt.getDate()).padStart(2,"0");
-  return `${y}/${m}/${d}`;
-}
-
-function parseRecordDt(str) {
-  if (!str) return null;
-  const clean = String(str).replace(/\s*\([一二三四五六日]\)\s*/g, " ").trim();
-  const mFull = clean.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{1,2})$/);
-  if (mFull) return new Date(+mFull[1], +mFull[2]-1, +mFull[3], +mFull[4], +mFull[5]);
-  const mShort = clean.match(/^(\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{1,2})$/);
-  if (mShort) return new Date(new Date().getFullYear(), +mShort[1]-1, +mShort[2], +mShort[3], +mShort[4]);
-  return null;
-}
-
-function resetTimeNow() { document.getElementById("recTime").value = formatDt(new Date()); }
-function saveLocal() { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
-
-function switchTab(tab) {
-  document.getElementById("tabFood").classList.toggle("hidden", tab !== "food");
-  document.getElementById("tabPotty").classList.toggle("hidden", tab !== "potty");
-  document.getElementById("tabBtnFood").classList.toggle("active", tab === "food");
-  document.getElementById("tabBtnPotty").classList.toggle("active", tab === "potty");
-}
-
-function updateCalc() {
-  const w = parseFloat(document.getElementById("weight").value) || 0;
-  const k100 = parseFloat(document.getElementById("kcal100g").value) || 0;
-  const m = parseFloat(document.getElementById("moisture").value) || 0;
-  const cw = parseFloat(document.getElementById("canWeight").value) || 0;
-  const type = document.getElementById("catType").value;
-  const n = document.getElementById("neutered").value;
-
-  const rer = 70 * Math.pow(w, 0.75);
-  let factor = 1.2;
-  if (type.includes("幼貓")) factor = 2.5;
-  else if (type.includes("減重")) factor = 0.8;
-  else if (type.includes("低活動量")) factor = (n === "已結紮") ? 1.0 : 1.2;
-  else factor = (n === "已結紮") ? 1.2 : 1.4;
-
-  dailyDer = rer * factor;
-  dailyWaterGoal = w * 50;
-  const foodG = k100 > 0 ? (dailyDer / k100) * 100 : 0;
-  const cans = cw > 0 ? foodG / cw : 0;
-  const waterFood = foodG * (m / 100);
-  const extra = Math.max(0, dailyWaterGoal - waterFood);
-
-  document.getElementById("calcResult").innerHTML =
-    `每日所需代謝能 (DER): <b>${dailyDer.toFixed(0)} kcal</b> ｜ 建議總攝水量: <b>${dailyWaterGoal.toFixed(0)} ml</b><br>` +
-    `若全吃此主食需: ${foodG.toFixed(0)} g (約 ${cans.toFixed(1)} 罐/包)<br>` +
-    `主食含水量: ${waterFood.toFixed(0)} ml ｜ 需額外補水: ${extra.toFixed(0)} ml`;
-  updateSummary();
-  if (!document.getElementById("pageStats").classList.contains("hidden")) {
-    renderStatsTable();
-  }
-}
-
-function updateSummary() {
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,"0")}/${String(now.getDate()).padStart(2,"0")} (${WEEKDAYS[now.getDay()]})`;
-  let kcal = 0, fw = 0, drink = 0, pee = 0, poop = 0;
-  records.forEach(r => {
-    const dt = parseRecordDt(r.time);
-    if (dt && dt.toDateString() === now.toDateString()) {
-      if (r.kcal !== "" && r.kcal != null) kcal += Number(r.kcal);
-      if (r.water !== "" && r.water != null) fw += Number(r.water);
-      if (r.drink !== "" && r.drink != null) drink += Number(r.drink);
-      if (r.pee_cnt !== "" && r.pee_cnt != null) pee += Number(r.pee_cnt);
-      if (r.poop && !String(r.poop).includes("無排便")) poop += 1;
+    function formatDT(d) {
+      const p = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} (${WEEKDAYS[d.getDay()]}) ${p(d.getHours())}:${p(d.getMinutes())}`;
     }
-  });
-  document.getElementById("summaryResult").innerHTML =
-    `📅 今日 (${todayStr}) 統計：<br>` +
-    `熱量 ${kcal.toFixed(0)} / ${dailyDer.toFixed(0)} kcal ｜ 總攝水 ${(fw+drink).toFixed(0)} / ${dailyWaterGoal.toFixed(0)} ml (食物 ${fw.toFixed(0)} + 飲水 ${drink.toFixed(0)})<br>` +
-    `排尿 ${pee} 次 ｜ 排便 ${poop} 次`;
-}
 
-function renderStatsTable() {
-  document.getElementById("statsGoalHint").textContent =
-    `目前目標：熱量 ${dailyDer.toFixed(0)} kcal ｜ 總攝水量 ${dailyWaterGoal.toFixed(0)} ml`;
-
-  const dailyMap = {};
-  records.forEach(r => {
-    const dt = parseRecordDt(r.time);
-    if (!dt) return;
-    const key = formatDateKey(dt);
-    if (!dailyMap[key]) {
-      dailyMap[key] = {
-        date: `${key} (${WEEKDAYS[dt.getDay()]})`,
-        sortTs: new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime(),
-        kcal: 0, fw: 0, drink: 0, pee: 0, poop: 0,
-        peeNotes: [], poopNotes: []
-      };
+    function parseRecordDT(s) {
+      if (!s) return null;
+      const clean = String(s).replace(/\s*\([一二三四五六日]\)\s*/g, " ").trim().replace(/-/g, "/");
+      const m = clean.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{1,2})$/);
+      if (m) return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]);
+      return null;
     }
-    const d = dailyMap[key];
-    if (r.kcal !== "" && r.kcal != null) d.kcal += Number(r.kcal);
-    if (r.water !== "" && r.water != null) d.fw += Number(r.water);
-    if (r.drink !== "" && r.drink != null) d.drink += Number(r.drink);
-    if (r.pee_cnt !== "" && r.pee_cnt != null) d.pee += Number(r.pee_cnt);
-    if (r.pee_size && String(r.pee_size).trim()) d.peeNotes.push(r.pee_size);
-    if (r.poop && !String(r.poop).includes("無排便")) {
-      d.poop += 1;
-      d.poopNotes.push(r.poop);
-    }
-  });
 
-  const sortedDays = Object.values(dailyMap).sort((a, b) => b.sortTs - a.sortTs);
-  const tbody = document.getElementById("statsTableBody");
-  tbody.innerHTML = "";
-  if (sortedDays.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" style="padding:16px;color:#666;">目前尚無紀錄資料</td></tr>`;
-    return;
-  }
-
-  sortedDays.forEach(d => {
-    const totalWater = d.fw + d.drink;
-    const kcalBadge = d.kcal >= dailyDer ? "badge-ok" : "badge-low";
-    const waterBadge = totalWater >= dailyWaterGoal ? "badge-ok" : "badge-low";
-    const peeSummary = [...new Set(d.peeNotes)].join("、") || "—";
-    const poopSummary = [...new Set(d.poopNotes)].join("、") || "無排便";
-
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td><b>${d.date}</b></td>
-      <td><span class="${kcalBadge}">${d.kcal.toFixed(0)}</span> / ${dailyDer.toFixed(0)}</td>
-      <td><span class="${waterBadge}">${totalWater.toFixed(0)}</span> / ${dailyWaterGoal.toFixed(0)}</td>
-      <td>${d.fw.toFixed(0)}</td>
-      <td>${d.drink.toFixed(0)}</td>
-      <td>${d.pee} 次</td>
-      <td>${peeSummary}</td>
-      <td>${d.poop} 次</td>
-      <td>${poopSummary}</td>
-    `;
-    tbody.appendChild(tr);
-  });
-}
-
-function renderTable() {
-  records.sort((a, b) => (parseRecordDt(b.time)?.getTime() || 0) - (parseRecordDt(a.time)?.getTime() || 0));
-  const tbody = document.getElementById("tableBody");
-  tbody.innerHTML = "";
-  records.forEach(r => {
-    const tr = document.createElement("tr");
-    if (String(r.id) === String(selectedId)) tr.classList.add("selected");
-    tr.onclick = () => { selectedId = r.id; renderTable(); };
-    tr.ondblclick = () => { selectedId = r.id; editSelected(); };
-    const vals = [r.time, r.temp, r.type, r.item, r.kcal, r.water, r.drink, r.pee_cnt, r.pee_size, r.poop, r.note];
-    tr.innerHTML = vals.map(v => `<td>${v ?? ""}</td>`).join("");
-    tbody.appendChild(tr);
-  });
-  updateSummary();
-  if (!document.getElementById("pageStats").classList.contains("hidden")) {
-    renderStatsTable();
-  }
-}
-
-function fillSingleCan() {
-  const k100 = +document.getElementById("kcal100g").value || 0;
-  const m = +document.getElementById("moisture").value || 0;
-  const cw = +document.getElementById("canWeight").value || 0;
-  document.getElementById("foodKcal").value = (k100 * (cw/100)).toFixed(1);
-  document.getElementById("foodWater").value = (cw * (m/100)).toFixed(1);
-}
-
-function saveFood() {
-  const dt = parseRecordDt(document.getElementById("recTime").value);
-  if (!dt) return alert("日期格式請用：YYYY/MM/DD HH:MM 或 MM/DD HH:MM");
-  const rec = {
-    id: editingId || String(Date.now()),
-    time: formatDt(dt),
-    temp: document.getElementById("recTemp").value.trim(),
-    type: "飲食",
-    item: document.getElementById("foodName").value,
-    kcal: Number(document.getElementById("foodKcal").value) || 0,
-    water: Number(document.getElementById("foodWater").value) || 0,
-    drink: Number(document.getElementById("drinkWater").value) || 0,
-    pee_cnt: "", pee_size: "", poop: "",
-    note: document.getElementById("foodNote").value
-  };
-  if (editingId) {
-    records = records.map(r => String(r.id) === String(editingId) ? rec : r);
-    cancelEdit();
-  } else {
-    records.unshift(rec);
-    document.getElementById("drinkWater").value = 0;
-    document.getElementById("foodNote").value = "";
-  }
-  saveLocal(); renderTable();
-}
-
-function savePotty() {
-  const dt = parseRecordDt(document.getElementById("recTime").value);
-  if (!dt) return alert("日期格式請用：YYYY/MM/DD HH:MM 或 MM/DD HH:MM");
-  const rec = {
-    id: editingId || String(Date.now()),
-    time: formatDt(dt),
-    temp: document.getElementById("recTemp").value.trim(),
-    type: "排泄",
-    item: "", kcal: "", water: "", drink: "",
-    pee_cnt: Number(document.getElementById("peeCnt").value) || 0,
-    pee_size: document.getElementById("peeSize").value,
-    poop: document.getElementById("poopStatus").value,
-    note: document.getElementById("behavior").value
-  };
-  if (editingId) {
-    records = records.map(r => String(r.id) === String(editingId) ? rec : r);
-    cancelEdit();
-  } else {
-    records.unshift(rec);
-    document.getElementById("behavior").value = "";
-  }
-  saveLocal(); renderTable();
-}
-
-function editSelected() {
-  const r = records.find(x => String(x.id) === String(selectedId));
-  if (!r) return alert("請先點選一筆要編輯的紀錄。");
-  editingId = r.id;
-  document.getElementById("formTitle").textContent = `2. 編輯紀錄（${r.time}）`;
-  document.getElementById("recTime").value = r.time;
-  document.getElementById("recTemp").value = r.temp || "";
-  if (r.type === "飲食") {
-    switchTab("food");
-    document.getElementById("foodName").value = r.item || "";
-    document.getElementById("foodKcal").value = r.kcal || 0;
-    document.getElementById("foodWater").value = r.water || 0;
-    document.getElementById("drinkWater").value = r.drink || 0;
-    document.getElementById("foodNote").value = r.note || "";
-    const b = document.getElementById("btnFoodSubmit");
-    b.textContent = "✓ 儲存修改"; b.className = "btn btn-edit";
-    document.getElementById("btnFoodCancel").classList.remove("hidden");
-  } else {
-    switchTab("potty");
-    document.getElementById("peeCnt").value = r.pee_cnt || 0;
-    document.getElementById("peeSize").value = r.pee_size || "正常(拳頭/雞蛋大小)";
-    document.getElementById("poopStatus").value = r.poop || "無排便";
-    document.getElementById("behavior").value = r.note || "";
-    const b = document.getElementById("btnPottySubmit");
-    b.textContent = "✓ 儲存修改"; b.className = "btn btn-edit";
-    document.getElementById("btnPottyCancel").classList.remove("hidden");
-  }
-}
-
-function cancelEdit() {
-  editingId = null;
-  document.getElementById("formTitle").textContent = "2. 新增紀錄";
-  document.getElementById("btnFoodSubmit").textContent = "＋ 新增飲食／飲水紀錄";
-  document.getElementById("btnFoodSubmit").className = "btn btn-primary";
-  document.getElementById("btnFoodCancel").classList.add("hidden");
-  document.getElementById("btnPottySubmit").textContent = "＋ 新增排泄／行為紀錄";
-  document.getElementById("btnPottySubmit").className = "btn btn-header";
-  document.getElementById("btnPottyCancel").classList.add("hidden");
-  resetTimeNow();
-}
-
-function deleteSelected() {
-  if (!selectedId) return;
-  if (!confirm("確定要刪除選取的紀錄嗎？")) return;
-  if (String(editingId) === String(selectedId)) cancelEdit();
-  records = records.filter(r => String(r.id) !== String(selectedId));
-  selectedId = null;
-  saveLocal(); renderTable();
-}
-
-// ===== 貓咪照片（壓縮至 160px 以符合 Google 試算表儲存格上限） =====
-function loadAvatar() {
-  const b64 = localStorage.getItem(AVATAR_KEY);
-  const box = document.getElementById("avatarBox");
-  const rm = document.getElementById("btnRemoveAvatar");
-  if (b64) { box.innerHTML = `<img src="${b64}" alt="圓寶" />`; rm.classList.remove("hidden"); }
-  else { box.innerHTML = "🐱<br>無照片"; rm.classList.add("hidden"); }
-}
-function uploadAvatar(e) {
-  const file = e.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas");
-      const max = 160; let w = img.width, h = img.height;
-      if (w > h && w > max) { h = h * max / w; w = max; } else if (h > max) { w = w * max / h; h = max; }
-      c.width = w; c.height = h;
-      c.getContext("2d").drawImage(img, 0, 0, w, h);
-      localStorage.setItem(AVATAR_KEY, c.toDataURL("image/jpeg", 0.7));
-      loadAvatar();
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-function removeAvatar() { localStorage.removeItem(AVATAR_KEY); loadAvatar(); }
-
-// ===== Google Sheets 雲端同步（含圓寶照片 + 體重/類型/結紮） =====
-function setSyncUrl() {
-  const cur = localStorage.getItem(SYNC_URL_KEY) || "";
-  const url = prompt("請貼上 Google Apps Script 部署後的網頁應用程式網址：\n(https://script.google.com/macros/s/.../exec)", cur);
-  if (url !== null) {
-    localStorage.setItem(SYNC_URL_KEY, url.trim());
-    alert("同步網址已儲存！");
-  }
-}
-function getSyncUrl() {
-  let url = (localStorage.getItem(SYNC_URL_KEY) || "").trim();
-  if (!url) { setSyncUrl(); url = (localStorage.getItem(SYNC_URL_KEY) || "").trim(); }
-  return url;
-}
-async function pushToCloud() {
-  const url = getSyncUrl(); if (!url) return;
-  try {
-    const payload = {
-      records,
-      avatar: localStorage.getItem(AVATAR_KEY) || "",
-      weight: Number(document.getElementById("weight").value) || 0,
-      catType: document.getElementById("catType").value,
-      neutered: document.getElementById("neutered").value
-    };
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    alert(`已將 ${records.length} 筆紀錄、體重資訊與圓寶照片同步至雲端！`);
-  } catch (err) { alert("上傳失敗：" + err.message); }
-}
-async function pullFromCloud() {
-  const url = getSyncUrl(); if (!url) return;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const incoming = Array.isArray(data) ? data : (data.records || []);
-    const avatar = Array.isArray(data) ? undefined : data.avatar;
-    const weight = Array.isArray(data) ? undefined : data.weight;
-    const catType = Array.isArray(data) ? undefined : data.catType;
-    const neutered = Array.isArray(data) ? undefined : data.neutered;
-
-    if (confirm(`雲端共有 ${incoming.length} 筆紀錄，是否覆蓋本地資料？`)) {
-      records = incoming;
-      saveLocal();
-      if (weight !== undefined && weight !== "") document.getElementById("weight").value = weight;
-      if (catType) document.getElementById("catType").value = catType;
-      if (neutered) document.getElementById("neutered").value = neutered;
-      saveProfile();
-      updateCalc();
-      renderTable();
-      if (avatar !== undefined) {
-        if (avatar) localStorage.setItem(AVATAR_KEY, avatar);
-        else localStorage.removeItem(AVATAR_KEY);
-        loadAvatar();
+    function getPoopCount(r) {
+      if (r.poop_cnt !== "" && r.poop_cnt !== undefined && r.poop_cnt !== null) {
+        const n = parseInt(r.poop_cnt, 10);
+        if (!isNaN(n)) return n;
       }
-      alert(`已從雲端同步 ${incoming.length} 筆紀錄、體重資訊與圓寶照片！`);
+      const s = String(r.poop || "").trim();
+      return (!s || s.includes("無排便")) ? 0 : 1;
     }
-  } catch (err) { alert("下載失敗：" + err.message); }
-}
 
-// ===== CSV 匯入 / 匯出 =====
-function exportCsv() {
-  const headers = ["時間 (西元/星期)","氣溫(°C)","分類","食物品項","熱量(kcal)","食物水分(ml)","飲水量(ml)","排尿次數","尿塊大小/備註","排便次數/形狀","行為與活動備註"];
-  const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const lines = [headers.map(esc).join(",")];
-  records.forEach(r => lines.push([r.time,r.temp,r.type,r.item,r.kcal,r.water,r.drink,r.pee_cnt,r.pee_size,r.poop,r.note].map(esc).join(",")));
-  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `圓寶紀錄_${new Date().toISOString().slice(0,10).replace(/-/g,"")}.csv`;
-  a.click();
-}
-function parseCsvLine(line) {
-  const out = []; let cur = "", inQ = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') { if (inQ && line[i+1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
-    else if (ch === ',' && !inQ) { out.push(cur); cur = ""; }
-    else cur += ch;
-  }
-  out.push(cur); return out;
-}
-function importCsv(e) {
-  const file = e.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const text = ev.target.result.replace(/^\uFEFF/, "").trim();
-    const lines = text.split(/\r?\n/).filter(Boolean);
-    if (lines.length <= 1) return alert("CSV 檔案沒有資料。");
-    const headers = parseCsvLine(lines[0]);
-    const incoming = lines.slice(1).map((line, idx) => {
-      const cols = parseCsvLine(line), obj = {};
-      headers.forEach((h, i) => obj[h.trim()] = (cols[i] || "").trim());
-      const t = obj["時間 (西元/星期)"] || obj["時間"] || "";
-      const dt = parseRecordDt(t);
-      return {
-        id: `${Date.now()}${idx}`,
-        time: dt ? formatDt(dt) : t,
-        temp: obj["氣溫(°C)"] || "",
-        type: obj["分類"] || "飲食",
-        item: obj["食物品項"] || "",
-        kcal: obj["熱量(kcal)"] || "",
-        water: obj["食物水分(ml)"] || obj["水分(ml)"] || "",
-        drink: obj["飲水量(ml)"] || "",
-        pee_cnt: obj["排尿次數"] || "",
-        pee_size: obj["尿塊大小/備註"] || obj["尿塊大小 / 備註"] || "",
-        poop: obj["排便次數/形狀"] || obj["排便次數 / 形狀"] || "",
-        note: obj["行為與活動備註"] || ""
+    function normalizePoopState(s) {
+      const str = String(s || "").trim();
+      if (str.startsWith("1次/")) return str.slice(3);
+      return str || "無排便";
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(records));
+      localStorage.setItem(CFG_KEY, JSON.stringify(config));
+    }
+
+    function switchMainTab(tab) {
+      document.getElementById("mainTabRecord").classList.toggle("active", tab === "record");
+      document.getElementById("mainTabStats").classList.toggle("active", tab === "stats");
+      document.getElementById("viewRecord").classList.toggle("hidden", tab !== "record");
+      document.getElementById("viewStats").classList.toggle("hidden", tab !== "stats");
+      if (tab === "stats") renderDailyStats();
+    }
+
+    function switchSubTab(tab) {
+      document.getElementById("subTabFood").classList.toggle("active", tab === "food");
+      document.getElementById("subTabPotty").classList.toggle("active", tab === "potty");
+      document.getElementById("panelFood").classList.toggle("hidden", tab !== "food");
+      document.getElementById("panelPotty").classList.toggle("hidden", tab !== "potty");
+    }
+
+    function resetTimeNow() {
+      document.getElementById("recordTime").value = formatDT(new Date());
+    }
+
+    function onProfileChange() {
+      config.weight = parseFloat(document.getElementById("weight").value) || 4.0;
+      config.catType = document.getElementById("catType").value;
+      config.neutered = document.getElementById("neutered").value;
+      saveLocal();
+      updateCalculations();
+    }
+
+    function updateCalculations() {
+      const w = parseFloat(document.getElementById("weight").value) || 0;
+      const kcal100 = parseFloat(document.getElementById("kcal100g").value) || 0;
+      const moist = parseFloat(document.getElementById("moisture").value) || 0;
+      const canW = parseFloat(document.getElementById("canWeight").value) || 0;
+      const rer = 70 * Math.pow(w, 0.75);
+      const t = document.getElementById("catType").value;
+      const n = document.getElementById("neutered").value;
+      let factor = 1.2;
+      if (t.includes("幼貓")) factor = 2.5;
+      else if (t.includes("減重")) factor = 0.8;
+      else if (t.includes("低活動量")) factor = (n === "已結紮" ? 1.0 : 1.2);
+      else factor = (n === "已結紮" ? 1.2 : 1.4);
+
+      dailyDER = rer * factor;
+      dailyWaterGoal = w * 50;
+      const foodG = kcal100 > 0 ? (dailyDER / kcal100) * 100 : 0;
+      const cans = canW > 0 ? foodG / canW : 0;
+      const fw = foodG * (moist / 100);
+      const ew = Math.max(0, dailyWaterGoal - fw);
+
+      document.getElementById("calcResult").innerHTML =
+        `每日所需代謝能 (DER): <b>${dailyDER.toFixed(0)} kcal</b> ｜ 建議總攝水量: <b>${dailyWaterGoal.toFixed(0)} ml</b><br>` +
+        `若全吃此主食需: ${foodG.toFixed(0)} g (約 ${cans.toFixed(1)} 罐/包)<br>` +
+        `主食含水量: ${fw.toFixed(0)} ml ｜ 需額外補水: ${ew.toFixed(0)} ml`;
+      updateSummary();
+    }
+
+    function fillSingleCan() {
+      const kcal100 = parseFloat(document.getElementById("kcal100g").value) || 0;
+      const moist = parseFloat(document.getElementById("moisture").value) || 0;
+      const canW = parseFloat(document.getElementById("canWeight").value) || 0;
+      document.getElementById("foodKcal").value = (kcal100 * canW / 100).toFixed(1);
+      document.getElementById("foodWater").value = (canW * moist / 100).toFixed(1);
+    }
+
+    function addPee() {
+      const el = document.getElementById("peeCnt");
+      el.value = Math.max(0, (parseInt(el.value, 10) || 0) + 1);
+    }
+
+    function addPoop() {
+      const el = document.getElementById("poopCnt");
+      const cur = Math.max(0, parseInt(el.value, 10) || 0);
+      el.value = cur + 1;
+      const st = document.getElementById("poopState");
+      if (cur === 0 && st.value === "無排便") st.value = "成形條狀";
+    }
+
+    function saveFoodRecord() {
+      const dt = parseRecordDT(document.getElementById("recordTime").value);
+      if (!dt) return alert("日期格式錯誤，請使用 YYYY/MM/DD HH:MM");
+      const rec = {
+        id: editingId || String(Date.now()),
+        time: formatDT(dt),
+        temp: document.getElementById("temp").value.trim(),
+        type: "飲食",
+        item: document.getElementById("foodName").value,
+        kcal: parseFloat(document.getElementById("foodKcal").value) || 0,
+        water: parseFloat(document.getElementById("foodWater").value) || 0,
+        drink: parseFloat(document.getElementById("drinkWater").value) || 0,
+        pee_cnt: "", pee_size: "", poop_cnt: "", poop: "",
+        note: document.getElementById("foodNote").value
       };
-    }).filter(r => r.time);
-    const merge = confirm(`讀取到 ${incoming.length} 筆。\n按「確定」合併（略過重複）；按「取消」覆蓋全部。`);
-    if (merge) {
-      const keys = new Set(records.map(r => `${r.time}|${r.type}|${r.item}|${r.kcal}|${r.drink}`));
-      incoming.forEach(r => {
-        const k = `${r.time}|${r.type}|${r.item}|${r.kcal}|${r.drink}`;
-        if (!keys.has(k)) { records.push(r); keys.add(k); }
-      });
-    } else {
-      records = incoming;
+      upsertRecord(rec);
+      document.getElementById("foodNote").value = "";
+      document.getElementById("drinkWater").value = 0;
     }
-    saveLocal(); renderTable();
-    alert("匯入完成！");
-  };
-  reader.readAsText(file, "utf-8");
-  e.target.value = "";
-}
 
-resetTimeNow();
-loadProfile();
-loadAvatar();
-updateCalc();
-renderTable();
-</script>
+    function savePottyRecord() {
+      const dt = parseRecordDT(document.getElementById("recordTime").value);
+      if (!dt) return alert("日期格式錯誤，請使用 YYYY/MM/DD HH:MM");
+      const rec = {
+        id: editingId || String(Date.now()),
+        time: formatDT(dt),
+        temp: document.getElementById("temp").value.trim(),
+        type: "排泄",
+        item: "", kcal: "", water: "", drink: "",
+        pee_cnt: Math.max(0, parseInt(document.getElementById("peeCnt").value, 10) || 0),
+        pee_size: document.getElementById("peeSize").value,
+        poop_cnt: Math.max(0, parseInt(document.getElementById("poopCnt").value, 10) || 0),
+        poop: document.getElementById("poopState").value,
+        note: document.getElementById("behavior").value
+      };
+      upsertRecord(rec);
+      document.getElementById("poopCnt").value = 0;
+      document.getElementById("poopState").value = "無排便";
+      document.getElementById("behavior").value = "";
+    }
+
+    function upsertRecord(rec) {
+      if (editingId) {
+        const idx = records.findIndex(r => String(r.id) === String(editingId));
+        if (idx >= 0) records[idx] = rec;
+        cancelEdit();
+      } else {
+        records.unshift(rec);
+      }
+      saveLocal();
+      renderTable();
+    }
+
+    function renderTable() {
+      records.sort((a, b) => (parseRecordDT(b.time) || 0) - (parseRecordDT(a.time) || 0));
+      const tbody = document.getElementById("recordBody");
+      tbody.innerHTML = records.map(r => {
+        const isPotty = r.type === "排泄";
+        const pCnt = isPotty ? getPoopCount(r) : "";
+        const pState = isPotty ? normalizePoopState(r.poop) : "";
+        return `<tr class="${String(r.id) === String(selectedId) ? 'selected' : ''}" onclick="selectRow('${r.id}')" ondblclick="selectRow('${r.id}');startEditSelected();">
+          <td>${r.time || ""}</td><td>${r.temp || ""}</td><td>${r.type || ""}</td>
+          <td class="left">${r.item || ""}</td><td>${r.kcal === "" ? "" : r.kcal}</td>
+          <td>${r.water === "" ? "" : r.water}</td><td>${r.drink === "" ? "" : r.drink}</td>
+          <td>${r.pee_cnt === "" ? "" : r.pee_cnt}</td><td class="left">${r.pee_size || ""}</td>
+          <td>${pCnt}</td><td class="left">${pState}</td><td class="left">${r.note || ""}</td>
+        </tr>`;
+      }).join("");
+      updateSummary();
+    }
+
+    function selectRow(id) {
+      selectedId = id;
+      renderTable();
+    }
+
+    function startEditSelected() {
+      const rec = records.find(r => String(r.id) === String(selectedId));
+      if (!rec) return alert("請先點選一筆要編輯的紀錄。");
+      editingId = rec.id;
+      document.getElementById("inputCardTitle").innerText = `2. 編輯紀錄（${rec.time}）`;
+      document.getElementById("recordTime").value = rec.time || formatDT(new Date());
+      document.getElementById("temp").value = rec.temp || "";
+      if (rec.type === "飲食") {
+        switchSubTab("food");
+        document.getElementById("foodName").value = rec.item || "";
+        document.getElementById("foodKcal").value = rec.kcal || 0;
+        document.getElementById("foodWater").value = rec.water || 0;
+        document.getElementById("drinkWater").value = rec.drink || 0;
+        document.getElementById("foodNote").value = rec.note || "";
+        document.getElementById("btnFoodSubmit").innerText = "✓ 儲存修改";
+        document.getElementById("btnFoodSubmit").className = "btn-edit";
+        document.getElementById("btnFoodCancel").classList.remove("hidden");
+      } else {
+        switchSubTab("potty");
+        document.getElementById("peeCnt").value = rec.pee_cnt || 0;
+        document.getElementById("peeSize").value = rec.pee_size || "正常(拳頭/雞蛋大小)";
+        document.getElementById("poopCnt").value = getPoopCount(rec);
+        document.getElementById("poopState").value = normalizePoopState(rec.poop);
+        document.getElementById("behavior").value = rec.note || "";
+        document.getElementById("btnPottySubmit").innerText = "✓ 儲存修改";
+        document.getElementById("btnPottySubmit").className = "btn-edit";
+        document.getElementById("btnPottyCancel").classList.remove("hidden");
+      }
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      document.getElementById("inputCardTitle").innerText = "2. 新增紀錄";
+      document.getElementById("btnFoodSubmit").innerText = "＋ 新增飲食／飲水紀錄";
+      document.getElementById("btnFoodSubmit").className = "btn-primary";
+      document.getElementById("btnFoodCancel").classList.add("hidden");
+      document.getElementById("btnPottySubmit").innerText = "＋ 新增排泄／行為紀錄";
+      document.getElementById("btnPottySubmit").className = "btn-header";
+      document.getElementById("btnPottyCancel").classList.add("hidden");
+      resetTimeNow();
+    }
+
+    function deleteSelected() {
+      if (!selectedId) return;
+      if (!confirm("確定要刪除選取的紀錄嗎？")) return;
+      if (String(editingId) === String(selectedId)) cancelEdit();
+      records = records.filter(r => String(r.id) !== String(selectedId));
+      selectedId = null;
+      saveLocal();
+      renderTable();
+    }
+
+    function updateSummary() {
+      const now = new Date();
+      let kcal = 0, fw = 0, drink = 0, pee = 0, poop = 0;
+      records.forEach(r => {
+        const dt = parseRecordDT(r.time);
+        if (dt && dt.toDateString() === now.toDateString()) {
+          if (r.kcal !== "") kcal += Number(r.kcal) || 0;
+          if (r.water !== "") fw += Number(r.water) || 0;
+          if (r.drink !== "") drink += Number(r.drink) || 0;
+          if (r.pee_cnt !== "") pee += parseInt(r.pee_cnt, 10) || 0;
+          poop += getPoopCount(r);
+        }
+      });
+      const p = n => String(n).padStart(2, "0");
+      const todayStr = `${now.getFullYear()}/${p(now.getMonth()+1)}/${p(now.getDate())} (${WEEKDAYS[now.getDay()]})`;
+      document.getElementById("todaySummary").innerHTML =
+        `📅 今日 (${todayStr}) 統計：<br>` +
+        `熱量 ${kcal.toFixed(0)} / ${dailyDER.toFixed(0)} kcal ｜ 總攝水 ${(fw+drink).toFixed(0)} / ${dailyWaterGoal.toFixed(0)} ml (食物 ${fw.toFixed(0)} + 飲水 ${drink.toFixed(0)})<br>` +
+        `排尿 ${pee} 次 ｜ 排便 ${poop} 次`;
+    }
+
+    function renderDailyStats() {
+      document.getElementById("statsGoalLabel").innerText =
+        `目前目標：熱量 ${dailyDER.toFixed(0)} kcal ｜ 總攝水 ${dailyWaterGoal.toFixed(0)} ml`;
+      const daily = {};
+      records.forEach(r => {
+        const dt = parseRecordDT(r.time);
+        if (!dt) return;
+        const p = n => String(n).padStart(2, "0");
+        const key = `${dt.getFullYear()}/${p(dt.getMonth()+1)}/${p(dt.getDate())}`;
+        if (!daily[key]) {
+          daily[key] = { label: `${key} (${WEEKDAYS[dt.getDay()]})`, kcal: 0, fw: 0, drink: 0, pee: 0, poop: 0, peeNotes: [], poopNotes: [] };
+        }
+        const d = daily[key];
+        if (r.kcal !== "") d.kcal += Number(r.kcal) || 0;
+        if (r.water !== "") d.fw += Number(r.water) || 0;
+        if (r.drink !== "") d.drink += Number(r.drink) || 0;
+        if (r.pee_cnt !== "") d.pee += parseInt(r.pee_cnt, 10) || 0;
+        if (r.pee_size && String(r.pee_size).trim()) d.peeNotes.push(String(r.pee_size).trim());
+        const pc = getPoopCount(r);
+        d.poop += pc;
+        const ps = normalizePoopState(r.poop);
+        if (pc > 0 && ps && ps !== "無排便") d.poopNotes.push(ps);
+      });
+      const tbody = document.getElementById("statsBody");
+      tbody.innerHTML = Object.keys(daily).sort().reverse().map(k => {
+        const d = daily[k];
+        const peeStr = [...new Set(d.peeNotes)].join("、") || "—";
+        const poopStr = [...new Set(d.poopNotes)].join("、") || "無排便";
+        return `<tr>
+          <td>${d.label}</td>
+          <td>${d.kcal.toFixed(0)} / ${dailyDER.toFixed(0)}</td>
+          <td>${(d.fw + d.drink).toFixed(0)} / ${dailyWaterGoal.toFixed(0)}</td>
+          <td>${d.fw.toFixed(0)}</td><td>${d.drink.toFixed(0)}</td>
+          <td>${d.pee} 次</td><td class="left">${peeStr}</td>
+          <td>${d.poop} 次</td><td class="left">${poopStr}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function openReleaseNotes() {
+      document.getElementById("releaseModal").classList.remove("hidden");
+    }
+
+    function uploadAvatar(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const max = 160;
+          let w = img.width, h = img.height;
+          if (w > h) { if (w > max) { h *= max/w; w = max; } }
+          else { if (h > max) { w *= max/h; h = max; } }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          localStorage.setItem(AVATAR_KEY, dataUrl);
+          renderAvatar();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderAvatar() {
+      const dataUrl = localStorage.getItem(AVATAR_KEY);
+      const box = document.getElementById("avatarBox");
+      const btn = document.getElementById("btnRemoveAvatar");
+      if (dataUrl) {
+        box.innerHTML = `<img src="${dataUrl}" alt="圓寶" />`;
+        btn.classList.remove("hidden");
+      } else {
+        box.innerHTML = "🐱<br>無照片";
+        btn.classList.add("hidden");
+      }
+    }
+
+    function removeAvatar() {
+      localStorage.removeItem(AVATAR_KEY);
+      renderAvatar();
+    }
+
+    function setSyncUrl() {
+      const url = prompt("請貼上 Google Apps Script 部署後的網頁應用程式網址：", config.syncUrl || "");
+      if (url !== null) {
+        config.syncUrl = url.trim();
+        saveLocal();
+        alert("同步網址已儲存！");
+      }
+    }
+
+    async function pushToCloud() {
+      if (!config.syncUrl) return setSyncUrl();
+      try {
+        await fetch(config.syncUrl, {
+          method: "POST",
+          body: JSON.stringify({
+            records,
+            avatar: localStorage.getItem(AVATAR_KEY) || "",
+            weight: parseFloat(document.getElementById("weight").value) || 4.0,
+            catType: document.getElementById("catType").value,
+            neutered: document.getElementById("neutered").value
+          })
+        });
+        alert(`已將 ${records.length} 筆紀錄與設定上傳至雲端！`);
+      } catch (e) {
+        alert("上傳失敗：" + e);
+      }
+    }
+
+    async function pullFromCloud() {
+      if (!config.syncUrl) return setSyncUrl();
+      try {
+        const res = await fetch(config.syncUrl);
+        const data = await res.json();
+        const incoming = Array.isArray(data) ? data : (data.records || []);
+        if (!confirm(`雲端共有 ${incoming.length} 筆紀錄，是否覆蓋本地資料？`)) return;
+        records = incoming;
+        if (data.weight) document.getElementById("weight").value = data.weight;
+        if (data.catType) document.getElementById("catType").value = data.catType;
+        if (data.neutered) document.getElementById("neutered").value = data.neutered;
+        if (data.avatar !== undefined) {
+          if (data.avatar) localStorage.setItem(AVATAR_KEY, data.avatar);
+          else localStorage.removeItem(AVATAR_KEY);
+          renderAvatar();
+        }
+        onProfileChange();
+        renderTable();
+        alert(`已同步 ${records.length} 筆紀錄！`);
+      } catch (e) {
+        alert("下載失敗：" + e);
+      }
+    }
+
+    function exportCSV() {
+      const header = ["時間 (西元/星期)","氣溫(°C)","分類","食物品項","熱量(kcal)","食物水分(ml)","飲水量(ml)","排尿次數","尿塊大小/備註","排便次數","排便狀態/形狀","行為與活動備註"];
+      const rows = records.map(r => {
+        const isPotty = r.type === "排泄";
+        return [
+          r.time, r.temp || "", r.type, r.item || "", r.kcal, r.water, r.drink || "",
+          r.pee_cnt, r.pee_size || "", isPotty ? getPoopCount(r) : "",
+          isPotty ? normalizePoopState(r.poop) : "", r.note || ""
+        ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",");
+      });
+      const blob = new Blob(["\uFEFF" + [header.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      const d = new Date();
+      a.download = `圓寶紀錄_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.csv`;
+      a.click();
+    }
+
+    function importCSV(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const lines = ev.target.result.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) return alert("CSV 沒有資料");
+        const headers = lines[0].split(",").map(s => s.replace(/^"|"$/g, "").trim());
+        const imported = lines.slice(1).map((line, i) => {
+          const cols = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(s => s.replace(/^"|"$/g, "").replace(/""/g, '"').trim());
+          const obj = {};
+          headers.forEach((h, idx) => obj[h] = cols[idx] || "");
+          const rawPoop = obj["排便狀態/形狀"] || obj["排便次數/形狀"] || obj["排便次數 / 形狀"] || "";
+          let rawPoopCnt = obj["排便次數"] || "";
+          if (!rawPoopCnt && rawPoop) rawPoopCnt = rawPoop.includes("無排便") ? "0" : "1";
+          return {
+            id: `${Date.now()}${i}`,
+            time: obj["時間 (西元/星期)"] || obj["時間"] || "",
+            temp: obj["氣溫(°C)"] || "",
+            type: obj["分類"] || "飲食",
+            item: obj["食物品項"] || "",
+            kcal: obj["熱量(kcal)"] || "",
+            water: obj["食物水分(ml)"] || obj["水分(ml)"] || "",
+            drink: obj["飲水量(ml)"] || "",
+            pee_cnt: obj["排尿次數"] || "",
+            pee_size: obj["尿塊大小/備註"] || obj["尿塊大小 / 備註"] || "",
+            poop_cnt: rawPoopCnt,
+            poop: rawPoop ? normalizePoopState(rawPoop) : "",
+            note: obj["行為與活動備註"] || ""
+          };
+        }).filter(r => r.time);
+        if (confirm(`讀取到 ${imported.length} 筆紀錄。\n按「確定」合併，按「取消」覆蓋全部。`)) {
+          records = [...imported, ...records];
+        } else {
+          records = imported;
+        }
+        saveLocal();
+        renderTable();
+      };
+      reader.readAsText(file, "utf-8");
+      e.target.value = "";
+    }
+
+    // 初始化
+    if (config.weight) document.getElementById("weight").value = config.weight;
+    if (config.catType) document.getElementById("catType").value = config.catType;
+    if (config.neutered) document.getElementById("neutered").value = config.neutered;
+    resetTimeNow();
+    renderAvatar();
+    updateCalculations();
+    renderTable();
+  </script>
 </body>
 </html>
