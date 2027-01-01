@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>圓寶｜貓咪熱量、飲水與排泄紀錄 (v2.5)</title>
+  <title>圓寶｜貓咪熱量、飲水與排泄紀錄 (v2.6)</title>
   <style>
     * { box-sizing: border-box; font-family: "Microsoft JhengHei", system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #F3F6EC; color: #2C3E35; }
@@ -173,7 +173,13 @@
           <!-- 飲食表單 -->
           <div id="panelFood">
             <div class="group-box" style="margin-bottom:8px;">
-              <h3>主食營養標示</h3>
+              <h3>主食營養標示（支援記憶與快速帶入）</h3>
+              <div class="form-row" style="margin-bottom:8px; padding-bottom:6px; border-bottom:1px dashed #c8d2bf;">
+                <label style="min-width:110px; font-weight:bold; color:#3A5452;">選擇已記憶主食:</label>
+                <select id="presetSelect" style="flex:1;" onchange="applySelectedPreset()"></select>
+                <button class="btn-soft" type="button" onclick="saveCurrentPreset()">💾 記憶此主食</button>
+                <button class="btn-danger" type="button" onclick="deleteSelectedPreset()">刪除</button>
+              </div>
               <div class="form-row"><label style="min-width:190px;">主食熱量(代謝能) 每100g*</label><input type="number" step="0.1" id="kcal100g" value="103" oninput="updateCalculations()" /></div>
               <div class="form-row"><label style="min-width:190px;">主食含水量 %*</label><input type="number" step="0.1" id="moisture" value="76.5" oninput="updateCalculations()" /></div>
               <div class="form-row"><label style="min-width:190px;">每罐/個/包 的重量(g)</label><input type="number" step="0.1" id="canWeight" value="40" oninput="updateCalculations()" /></div>
@@ -295,6 +301,12 @@
       <h3 style="margin-top:0;">📋 版本紀錄（Release Notes）</h3>
       <pre>圓寶｜貓咪熱量、飲水與排泄紀錄 — Release Notes
 
+【v2.6】2027-01-01 — 記憶主食熱量／含水量（餐包／乾糧快速帶入）
+• 主食營養標示區新增「選擇已記憶主食」下拉選單、💾 記憶此主食與刪除按鈕
+• 預設內建「主食餐包-汪喵雞精」(103 kcal/100g, 76.5%, 40g)
+• 選擇已記憶主食時自動帶入熱量/100g、含水量、單份重量、品項名稱，並自動換算單份熱量與水分
+• 記憶清單自動存於 localStorage 並支援雲端同步
+
 【v2.5】2027-01-01 — 排尿／排便次數獨立分區統計
 • 排泄分頁拆分為左側「排尿紀錄」與右側「排便紀錄」兩個獨立區塊
 • 新增獨立「排便次數」數字框與 +1 快捷按鈕（從 0 按 +1 自動切換為「成形條狀」）
@@ -321,6 +333,9 @@
 
     let records = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
     let config = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+    let foodPresets = config.food_presets || [
+      { name: "主食餐包-汪喵雞精", kcal_100g: 103, moisture: 76.5, weight: 40 }
+    ];
     let selectedId = null;
     let editingId = null;
     let dailyDER = 175, dailyWaterGoal = 170;
@@ -411,6 +426,54 @@
         `若全吃此主食需: ${foodG.toFixed(0)} g (約 ${cans.toFixed(1)} 罐/包)<br>` +
         `主食含水量: ${fw.toFixed(0)} ml ｜ 需額外補水: ${ew.toFixed(0)} ml`;
       updateSummary();
+    }
+
+    function renderPresetSelect(selectedName) {
+      const sel = document.getElementById("presetSelect");
+      if (!sel) return;
+      sel.innerHTML = foodPresets.map(p => `<option value="${p.name.replace(/"/g, '&quot;')}">${p.name}</option>`).join("");
+      if (selectedName && foodPresets.some(p => p.name === selectedName)) sel.value = selectedName;
+    }
+
+    function applySelectedPreset() {
+      const name = document.getElementById("presetSelect").value;
+      const p = foodPresets.find(x => x.name === name);
+      if (!p) return;
+      document.getElementById("kcal100g").value = p.kcal_100g;
+      document.getElementById("moisture").value = p.moisture;
+      document.getElementById("canWeight").value = p.weight;
+      document.getElementById("foodName").value = p.name;
+      fillSingleCan();
+      updateCalculations();
+    }
+
+    function saveCurrentPreset() {
+      let name = document.getElementById("foodName").value.trim();
+      if (!name) {
+        name = (prompt("請輸入主食品項名稱（例如：主食餐包-汪喵雞精 或 乾糧名稱）：") || "").trim();
+        if (!name) return;
+        document.getElementById("foodName").value = name;
+      }
+      const k = parseFloat(document.getElementById("kcal100g").value) || 0;
+      const m = parseFloat(document.getElementById("moisture").value) || 0;
+      const w = parseFloat(document.getElementById("canWeight").value) || 0;
+      const idx = foodPresets.findIndex(x => x.name === name);
+      if (idx >= 0) foodPresets[idx] = { name, kcal_100g: k, moisture: m, weight: w };
+      else foodPresets.push({ name, kcal_100g: k, moisture: m, weight: w });
+      config.food_presets = foodPresets;
+      saveLocal();
+      renderPresetSelect(name);
+      alert(`已將「${name}」加入主食記憶清單！`);
+    }
+
+    function deleteSelectedPreset() {
+      const name = document.getElementById("presetSelect").value;
+      if (!name) return;
+      if (!confirm(`確定要移除「${name}」嗎？`)) return;
+      foodPresets = foodPresets.filter(x => x.name !== name);
+      config.food_presets = foodPresets;
+      saveLocal();
+      renderPresetSelect();
     }
 
     function fillSingleCan() {
@@ -686,7 +749,8 @@
             avatar: localStorage.getItem(AVATAR_KEY) || "",
             weight: parseFloat(document.getElementById("weight").value) || 4.0,
             catType: document.getElementById("catType").value,
-            neutered: document.getElementById("neutered").value
+            neutered: document.getElementById("neutered").value,
+            food_presets: foodPresets
           })
         });
         alert(`已將 ${records.length} 筆紀錄與設定上傳至雲端！`);
@@ -706,6 +770,11 @@
         if (data.weight) document.getElementById("weight").value = data.weight;
         if (data.catType) document.getElementById("catType").value = data.catType;
         if (data.neutered) document.getElementById("neutered").value = data.neutered;
+        if (Array.isArray(data.food_presets) && data.food_presets.length) {
+          foodPresets = data.food_presets;
+          config.food_presets = foodPresets;
+          renderPresetSelect();
+        }
         if (data.avatar !== undefined) {
           if (data.avatar) localStorage.setItem(AVATAR_KEY, data.avatar);
           else localStorage.removeItem(AVATAR_KEY);
@@ -781,6 +850,7 @@
     }
 
     // 初始化
+    renderPresetSelect();
     if (config.weight) document.getElementById("weight").value = config.weight;
     if (config.catType) document.getElementById("catType").value = config.catType;
     if (config.neutered) document.getElementById("neutered").value = config.neutered;
